@@ -255,6 +255,19 @@
     }, 3200);
   });
 
+  /* ---- Services showcase: click a service, the stage on the right switches (only the visible 3D runs) ---- */
+  $$('[data-shx]').forEach(function (root) {
+    var tabs = $$('[data-shx-go]', root), panes = $$('[data-shx-pane]', root);
+    tabs.forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        if (e.target.closest('a')) return;
+        var i = +b.getAttribute('data-shx-go');
+        tabs.forEach(function (x, k) { x.classList.toggle('is-on', k === i); x.setAttribute('aria-selected', k === i ? 'true' : 'false'); });
+        panes.forEach(function (p, k) { p.classList.toggle('is-on', k === i); });
+      });
+    });
+  });
+
   /* ---- Footer year ---- */
   $$('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
 })();

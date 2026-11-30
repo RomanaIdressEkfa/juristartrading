@@ -506,7 +506,33 @@ function homePage() {
   </div>
 </section>
 
-${C.services.map((s, i) => story(s, i)).join('\n')}`;
+<section class="sec shx-sec">
+  <div class="container-site">
+    ${sectionRow({ eyebrow: tr('What we do', 'ماذا نقدم'), title: tr('Every service, <span class="text-grad">up close</span>', 'كل خدمة <span class="text-grad">عن قرب</span>'), link: [href('services/'), tr('All services', 'كل الخدمات')] })}
+    <div class="shx mt-8" data-shx>
+      <ol class="shx-list" role="tablist">${C.services.map((s, i) => {
+        const items = (s.package ? s.package.map((x) => x.t) : s.features).slice(0, 3);
+        return `<li><button type="button" class="shx-tab${i === 0 ? ' is-on' : ''}" data-shx-go="${i}" role="tab" aria-selected="${i === 0}">
+          <span class="shx-n" dir="ltr">0${i + 1}</span>
+          <span class="shx-body"><span class="shx-t">${esc(t(s.title))}</span>
+            <span class="shx-more"><span class="shx-d">${esc(t(s.tagline))}</span>
+              <span class="shx-facts">${items.map((it) => `<span>${icon('check', 'h-3.5 w-3.5', 3)}${esc(t(it))}</span>`).join('')}</span>
+              <a href="${href('services/' + s.slug + '/')}" class="shx-link">${tr('View service', 'عرض الخدمة')} ${arrow('h-4 w-4')}</a>
+            </span>
+          </span>
+        </button></li>`;
+      }).join('')}</ol>
+      <div class="shx-stage">${C.services.map((s, i) => {
+        const photo = { epoxy: '/assets/img/photos/epoxy-gloss.jpg', interior: '/assets/img/photos/interior-lounge.jpg', maintenance: '/assets/img/photos/building-maintenance.jpg' }[s.scene];
+        return `<div class="shx-pane${i === 0 ? ' is-on' : ''}" data-shx-pane="${i}">${photo
+          ? `<img src="${photo}" alt="${esc(t(s.title))}" class="shx-photo" loading="lazy" decoding="async">`
+          : `<div class="scene-wrap shx-canvas" data-scene="${s.scene}-wide" data-fit="1.75" role="img" aria-label="${esc(t(s.title))} — 3D"><div class="scene-fallback proc-loading" aria-hidden="true"><span></span></div></div>`}</div>`;
+      }).join('')}
+        <a href="${href('quote/')}" class="shx-cta">${tr('Free site visit', 'زيارة مجانية')} ${arrow('h-4 w-4')}</a>
+      </div>
+    </div>
+  </div>
+</section>`;
   return layout(page, {
     title: tr('Juri Star Trading — Central Water Heaters, Tank Chillers & Epoxy Flooring in Qatar', 'جوري ستار للتجارة — سخانات مركزية ومبردات خزانات وأرضيات إيبوكسي في قطر'),
     description: tr('Central water heaters with pump & filter, water tank chillers, zigzag/3D/metallic epoxy, PVC barkia flooring and interior decoration in Doha, Qatar. Free site visit — call or WhatsApp.', 'سخانات مياه مركزية مع المضخة والفلتر، مبردات خزانات، إيبوكسي زجزاج وثلاثي الأبعاد ومعدني، باركيه PVC وديكور داخلي في الدوحة، قطر. زيارة مجانية — اتصل أو واتساب.'),
