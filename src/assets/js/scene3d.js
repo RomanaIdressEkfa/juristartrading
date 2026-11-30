@@ -1084,7 +1084,7 @@ const BUILDERS = {
     corner(root, 3.8, 2.4, 2.9, new THREE.MeshStandardMaterial({ map: tileTex(), roughness: 0.6 }));
     const h = heaterSystem(); h.position.z = -0.25; root.add(h);
     plinth(root, 3.8, 2.4);
-    return { ticks: [h.userData.tick], cam: [5.4, 4.2, 7.4], look: [0, 1.15, 0] };
+    return { ticks: [h.userData.tick], cam: [4.4, 3.6, 6.05], look: [0, 1.1, 0] }; // closer: the system fills the card
   },
   chiller(root) {
     const roof = box(4.2, 0.08, 3.0, new THREE.MeshStandardMaterial({ color: 0xe3e1dc, roughness: 0.9 }), 0.03); roof.position.y = -0.04; root.add(roof);

@@ -412,7 +412,7 @@
     @media (min-width: 1024px) { .bento-big .bento-title { font-size: 1.9rem; } }
     .bento-sub { position: relative; z-index: 2; margin-top: .4rem; max-width: 17rem; font-size: .85rem; color: var(--muted); }
     .bento-scene { position: absolute; inset: 30% -4% -6% 12%; z-index: 1; }
-    .bento-big .bento-scene { inset: 22% -6% -6% 18%; }
+    .bento-big .bento-scene { inset: 16% -6% -6% 20%; }
     .bento-scene .scene-fallback img { border-radius: 18px; }
     .bento-go { position: absolute; z-index: 2; inset-inline-end: 1rem; bottom: 1rem; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 999px; color: #fff; background: linear-gradient(145deg, #13b35d, #0a8443); box-shadow: 4px 4px 10px rgb(132 166 146 / .55); transition: transform .25s ease; }
     .bento-tile:hover .bento-go { transform: translateX(3px); }
