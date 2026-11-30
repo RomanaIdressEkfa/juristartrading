@@ -537,7 +537,6 @@
     .proc-step { position: relative; z-index: 1; display: grid; grid-template-columns: 3.1rem 1fr; gap: 1rem; align-items: start; width: 100%; padding: .85rem 1rem; border-radius: 22px; text-align: start; transition: background .35s ease, box-shadow .35s ease, transform .35s ease; }
     .proc-step:hover { background: rgb(255 255 255 / .55); }
     .proc-step.is-on { background: var(--neu-surface); box-shadow: var(--neu-out), 0 18px 34px -24px rgb(224 38 47 / .35); }
-    .proc-head .eyebrow::before { content: ''; display: inline-block; width: .42rem; height: .42rem; margin-inline-end: .5rem; border-radius: 999px; background: #e0262f; box-shadow: 0 0 0 3px rgb(224 38 47 / .14); vertical-align: .12em; }
     .proc-dot { display: grid; place-items: center; width: 3.1rem; height: 3.1rem; border-radius: 16px; color: var(--brand); background: var(--neu-surface); box-shadow: var(--neu-out-sm); transition: all .35s ease; }
     .proc-step.is-on .proc-dot { color: #fff; background: linear-gradient(145deg, #13b35d, #0a8443); box-shadow: 0 10px 22px -8px rgb(12 154 79 / .7); transform: scale(1.06); }
     .proc-body { display: block; padding-top: .1rem; }
@@ -748,3 +747,31 @@
 }
 
 @layer components { .svx--dark .svx-box.svx-go { background: linear-gradient(145deg, #13b35d, #0a8443); } }
+
+/* ---------- Logo red as a light second accent: small touches only, green stays the main colour ---------- */
+@layer components {
+    :root { --red: #e0262f; --red-soft: rgb(224 38 47 / .09); }
+    /* every eyebrow label gets a small red dot */
+    .eyebrow::before { content: ''; display: inline-block; width: .42rem; height: .42rem; margin-inline-end: .5rem; border-radius: 999px; background: var(--red); box-shadow: 0 0 0 3px rgb(224 38 47 / .14); vertical-align: .12em; }
+    .hero-chip::before { background: var(--red); box-shadow: 0 0 0 4px rgb(224 38 47 / .16); }
+    /* header: current page underlined in red */
+    .hdr-nav > a[aria-current='page'], .hdr-dd[aria-current='page'] { position: relative; }
+    .hdr-nav > a[aria-current='page']::after { content: ''; position: absolute; inset-inline: 30%; bottom: .2rem; height: 2px; border-radius: 2px; background: var(--red); }
+    /* service cards: every second number in red, red arrow on hover */
+    .bento-tile:nth-child(even) .bento-no { color: var(--red); }
+    .bento-tile:hover .bento-go { background: linear-gradient(145deg, #ef3b43, #c41e27); box-shadow: 4px 4px 12px rgb(224 38 47 / .35); }
+    /* how it works: active step line runs red → green; current-step badge in red */
+    .proc-step.is-on { box-shadow: none; }
+    .proc-step.is-on::before { content: ''; position: absolute; inset-inline: 0; top: -1px; height: 2px; background: linear-gradient(90deg, var(--red), var(--brand) 45%); }
+    [dir='rtl'] .proc-step.is-on::before { background: linear-gradient(270deg, var(--red), var(--brand) 45%); }
+    .proc-now-no { background: linear-gradient(145deg, #ef3b43, #c41e27); }
+    /* service sections: alternate ones use red for the number badge and the fact icons */
+    .svx-red .svx-chip b { background: linear-gradient(145deg, #ef3b43, #c41e27); }
+    .svx-red .svx-bic { color: var(--red); background: var(--red-soft); }
+    .svx--dark.svx-red .svx-bic { color: #ff7b81; background: rgb(224 38 47 / .16); }
+    /* footer: thin red → green line on top, red marker under the column titles */
+    .site-footer.ft { position: relative; }
+    .site-footer.ft::before { content: ''; position: absolute; inset-inline: 0; top: 0; height: 3px; background: linear-gradient(90deg, var(--red), var(--brand) 35%, var(--brand) 65%, var(--red)); }
+    .ft-h::after { content: ''; display: block; width: 1.4rem; height: 2px; margin-top: .5rem; border-radius: 2px; background: var(--red); }
+    ::selection { background: var(--red); color: #fff; }
+}

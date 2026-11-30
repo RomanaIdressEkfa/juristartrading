@@ -431,7 +431,7 @@ function homePage() {
     const v = ['stack', 'split', 'dark'][i % 3];
     // not everything needs 3D: these services read better as a real photo (lighter page, faster scrolling)
     const photo = { epoxy: '/assets/img/photos/epoxy-gloss.jpg', interior: '/assets/img/photos/interior-lounge.jpg', maintenance: '/assets/img/photos/building-maintenance.jpg' }[s.scene] || '';
-    const cls = `svx svx--${v}${v === 'split' && i > 3 ? ' is-flip' : ''}${v === 'stack' && i ? ' sec-band' : ''}`;
+    const cls = `svx svx--${v}${v === 'split' && i > 3 ? ' is-flip' : ''}${v === 'stack' && i ? ' sec-band' : ''}${i % 2 ? ' svx-red' : ''}`;
     return `<section class="sec ${cls}">
   <div class="container-site">
     <div class="svx-wrap">
