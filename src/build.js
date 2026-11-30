@@ -412,7 +412,7 @@ function homePage() {
     <div class="bento-top"><span class="bento-no">0${i + 1}</span>${optCount(s) ? `<span class="bento-count">${optCount(s)} ${tr('options', 'خيارات')}</span>` : ''}</div>
     <h3 class="bento-title">${esc(t(s.title))}</h3>
     ${i === 0 ? `<p class="bento-sub">${esc(t(s.tagline))}</p>` : ''}
-    <div class="bento-scene scene-wrap" data-scene="${s.scene}" data-lite role="img" aria-label="${esc(t(s.title))} — 3D"><div class="scene-fallback"><img src="${s.img}" alt="" class="h-full w-full object-cover" loading="lazy"></div></div>
+    <div class="bento-scene scene-wrap" data-scene="${s.scene}" data-lite role="img" aria-label="${esc(t(s.title))} — 3D"><div class="scene-fallback scene-wait" aria-hidden="true"></div></div>
     <span class="bento-go">${arrow()}</span>
   </a>`;
   // one short story section per service (like the reference's "Same sun. Two rooms."), each with a wide live 3D stage
@@ -429,12 +429,14 @@ function homePage() {
     const items = (s.package ? s.package.map((x) => ({ ic: x.icon, t: x.t, d: x.d })) : s.features.map((f) => ({ ic: 'check', t: f, d: null }))).slice(0, 3);
     // three layouts that rotate down the page: full-width stage · split (stage + side boxes) · dark showcase
     const v = ['stack', 'split', 'dark'][i % 3];
+    // not everything needs 3D: these services read better as a real photo (lighter page, faster scrolling)
+    const photo = { epoxy: '/assets/img/photos/epoxy-gloss.jpg', interior: '/assets/img/photos/interior-lounge.jpg', maintenance: '/assets/img/photos/building-maintenance.jpg' }[s.scene] || '';
     const cls = `svx svx--${v}${v === 'split' && i > 3 ? ' is-flip' : ''}${v === 'stack' && i ? ' sec-band' : ''}`;
     return `<section class="sec ${cls}">
   <div class="container-site">
     <div class="svx-wrap">
-      <div class="svx-stage" ${reveal('up')}>
-        <div class="scene-wrap svx-canvas" data-scene="${s.scene}-wide"${v === 'split' ? ' data-fit="1.7"' : ''} role="img" aria-label="${esc(t(s.title))} — 3D"><div class="scene-fallback proc-loading" aria-hidden="true"><span></span></div></div>
+      <div class="svx-stage${photo ? ' is-photo' : ''}" ${reveal('up')}>
+        ${photo ? `<img src="${photo}" alt="${esc(t(s.title))}" class="svx-photo" loading="lazy" decoding="async">` : `<div class="scene-wrap svx-canvas" data-scene="${s.scene}-wide"${v === 'split' ? ' data-fit="1.7"' : ''} role="img" aria-label="${esc(t(s.title))} — 3D"><div class="scene-fallback proc-loading" aria-hidden="true"><span></span></div></div>`}
         <div class="svx-top">
           <span class="svx-chip"><b dir="ltr">0${i + 1}</b>${esc(t(s.title))}</span>
           <a href="${href('services/' + s.slug + '/')}" class="svx-more">${tr('Details', 'التفاصيل')} ${arrow('h-4 w-4')}</a>

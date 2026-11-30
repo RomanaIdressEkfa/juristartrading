@@ -724,3 +724,27 @@
     .site-footer .ft-info a:hover { color: #fff; border-color: rgb(201 162 94 / .5); }
     .ft-lux .ft-bottom { padding: 1rem 0 1.2rem; }
 }
+
+/* Speed: no live blur over the animated 3D canvases (blur over a canvas is re-computed every frame) */
+@layer components {
+    .proc-live, .proc-now, .proc-bar, .svx-chip, .svx-more, .svx--dark .svx-box { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .proc-now, .svx-chip, .svx-more { background: rgb(255 255 255 / .94); }
+    .svx--dark .svx-box { background: rgb(22 38 30 / .92); }
+    .svx-stage, .proc-stage, .bento-tile { contain: layout paint; }
+}
+
+@layer components {
+    /* while a card's 3D is being prepared: a calm placeholder instead of a stock photo */
+    .scene-wait { border-radius: 16px; background: linear-gradient(110deg, rgb(255 255 255 / 0) 30%, rgb(255 255 255 / .55) 50%, rgb(255 255 255 / 0) 70%) 0 0 / 220% 100%, radial-gradient(60% 50% at 50% 60%, rgb(12 154 79 / .08), transparent 70%); animation: sceneWait 1.6s linear infinite; }
+    @keyframes sceneWait { to { background-position: -220% 0, 0 0; } }
+    /* photo sections */
+    .svx-stage.is-photo::before { display: none; }
+    .svx-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .svx-stage.is-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / .18), transparent 30%); pointer-events: none; }
+    @media (min-width: 1024px) {
+        .svx--dark .svx-stage.is-photo::after { background: linear-gradient(180deg, rgb(0 0 0 / .2), transparent 30%, transparent 55%, rgb(8 16 12 / .75)); }
+        .svx--dark .svx-stage.is-photo { height: min(640px, 78vh); }
+    }
+}
+
+@layer components { .svx--dark .svx-box.svx-go { background: linear-gradient(145deg, #13b35d, #0a8443); } }

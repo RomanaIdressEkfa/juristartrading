@@ -139,67 +139,141 @@ const particles = (count, color, area, dir = 1, size = 0.06) => {
 };
 
 /* ---------------- models ---------------- */
+// Pipe with fittings: straight runs in one material, a different material on the elbows/joints (PPR-style green couplers).
+const pipeJ = (pts, r, m, jm) => {
+  const g = pipe(pts, r, m);
+  g.children.forEach((c) => { if (c.geometry && c.geometry.type === 'SphereGeometry') c.material = jm; });
+  pts.slice(1, -1).forEach((pt) => { const cpl = cyl(r * 1.35, r * 1.35, r * 3, jm, 16); cpl.position.set(...pt); g.add(cpl); });
+  return g;
+};
+const labelTexOval = () => canvasTex(256, 128, (g, w, h) => {
+  g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(w / 2, h / 2, w / 2 - 4, h / 2 - 4, 0, 0, Math.PI * 2); g.fill();
+  g.lineWidth = 6; g.strokeStyle = '#1d2a24'; g.stroke();
+  g.strokeStyle = '#0c9a4f'; g.lineWidth = 10; g.beginPath(); g.ellipse(w / 2, h / 2 + 30, w / 2 - 30, 18, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+  g.fillStyle = '#1d2a24'; g.font = '800 34px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('HOT WATER', w / 2, h / 2 + 4);
+});
+const stickerTex = () => canvasTex(128, 192, (g, w, h) => {
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#d32f2f'; g.fillRect(0, 0, w, 26);
+  g.fillStyle = 'rgba(20,30,26,.55)'; for (let y = 40; y < h - 10; y += 12) g.fillRect(10, y, w - 20 - (y % 3) * 8, 5);
+});
+
 function heaterSystem() {
   const g = new THREE.Group();
   const ticks = [];
-  // Tank
-  const tank = cyl(0.62, 0.62, 2.1, mat.white(), 48); tank.position.set(0, 1.15, 0); g.add(tank);
-  const topCap = cyl(0.64, 0.64, 0.14, mat.dark()); topCap.position.set(0, 2.24, 0); g.add(topCap);
-  const baseCap = cyl(0.66, 0.6, 0.16, mat.dark()); baseCap.position.set(0, 0.08, 0); g.add(baseCap);
-    const band2 = cyl(0.625, 0.625, 0.04, mat.green()); band2.position.set(0, 1.8, 0); g.add(band2);
-  // Display panel (glows)
-  const panel = box(0.42, 0.26, 0.06, new THREE.MeshStandardMaterial({ color: INK, emissive: 0xffffff, emissiveIntensity: 0.15, roughness: 0.3 }), 0.03);
-  panel.position.set(0, 1.35, 0.62); g.add(panel);
-  // Hot (red) out, cold (blue) in
-  const hot = pipe([[0.25, 2.3, 0], [0.25, 2.6, 0], [1.35, 2.6, 0], [1.35, 0.55, 0]], 0.06, mat.steel()); g.add(hot);
-  const cold = pipe([[-1.35, 1.4, 0], [-1.35, 0.35, 0], [-0.62, 0.35, 0]], 0.06, mat.steel()); g.add(cold);
-  // Circulation pump on the hot line
-  const pump = new THREE.Group();
-  const body = cyl(0.26, 0.26, 0.34, mat.white()); body.rotation.z = Math.PI / 2; pump.add(body);
-  const motor = cyl(0.2, 0.2, 0.3, mat.dark()); motor.rotation.x = Math.PI / 2; motor.position.z = 0.28; pump.add(motor);
-  const fan = box(0.05, 0.3, 0.04, mat.steel(), 0.02); fan.position.z = 0.45; pump.add(fan);
-  pump.position.set(1.35, 0.6, 0); g.add(pump);
-  ticks.push((dt) => { fan.rotation.z += dt * 12; });
-  // Filter on the cold line
-  const filt = new THREE.Group();
-  const housing = cyl(0.2, 0.2, 0.65, mat.glass()); filt.add(housing);
-  const cart = cyl(0.12, 0.12, 0.55, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 })); filt.add(cart);
-  const head = cyl(0.24, 0.24, 0.1, mat.steel()); head.position.y = 0.36; filt.add(head);
-  filt.position.set(-1.35, 1.0, 0); g.add(filt);
-  // Heat shimmer
-  const heat = particles(40, 0xbdbdbd, [0.5, 1.6, 0.5], 1, 0.09); heat.position.set(1.35, 2.7, 0); g.add(heat);
-  ticks.push(heat.userData.tick);
-  g.userData.tick = (dt) => ticks.forEach((f) => f(dt));
+  const greyM = new THREE.MeshPhysicalMaterial({ color: 0x9ea6ab, roughness: 0.38, metalness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.25 });
+  const panelM = new THREE.MeshStandardMaterial({ color: 0xb4bbbf, roughness: 0.45, metalness: 0.35 });
+  const blackM = new THREE.MeshStandardMaterial({ color: 0x1b1f1e, roughness: 0.75 });      // rubber insulation
+  const pprM = new THREE.MeshStandardMaterial({ color: 0x1fa64f, roughness: 0.45 });        // green PPR fittings
+  const brassM = new THREE.MeshStandardMaterial({ color: 0xc9a24a, roughness: 0.3, metalness: 0.9 });
+  const redM = new THREE.MeshPhysicalMaterial({ color: 0xb3202a, roughness: 0.35, clearcoat: 0.7 });
+  const label = labelTexOval(), sticker = stickerTex();
+  const R = 0.42, H = 1.9;
+  const heaterX = [-1.2, -0.3];
+  heaterX.forEach((x) => {
+    const tank = cyl(R, R, H, greyM, 48); tank.position.set(x, 0.08 + H / 2, 0); g.add(tank);
+    const top = cyl(R + 0.01, R + 0.01, 0.07, mat.dark(), 48); top.position.set(x, 0.08 + H + 0.02, 0); g.add(top);
+    const base = cyl(R + 0.015, R + 0.03, 0.09, mat.dark(), 48); base.position.set(x, 0.045, 0); g.add(base);
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.17), new THREE.MeshStandardMaterial({ map: label, roughness: 0.4 })); lab.position.set(x - 0.05, 1.78, R + 0.004); g.add(lab);
+    [1.42, 0.55].forEach((y) => { const p = box(0.22, 0.3, 0.02, panelM, 0.03); p.position.set(x + 0.1, y, R - 0.005); g.add(p); });
+    const st = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.3), new THREE.MeshStandardMaterial({ map: sticker, roughness: 0.6 })); st.position.set(x + 0.1, 1.02, R + 0.006); g.add(st);
+    // insulated hot riser with green couplers, up and over the top
+    g.add(pipeJ([[x + 0.18, 2.0, 0.1], [x + 0.18, 2.42, 0.1], [x + 0.62, 2.42, 0.1]], 0.045, blackM, pprM));
+    // circulation pump on the return, brass unions above and below
+    const py = 0.42, pz = R + 0.2;
+    g.add(pipeJ([[x + 0.12, 0.62, R - 0.05], [x + 0.12, 0.62, pz], [x + 0.12, 0.08, pz]], 0.04, blackM, pprM));
+    const pump = new THREE.Group();
+    const vol = cyl(0.1, 0.1, 0.12, redM, 24); vol.rotation.x = Math.PI / 2; pump.add(vol);
+    const mot = cyl(0.075, 0.075, 0.16, redM, 24); mot.rotation.x = Math.PI / 2; mot.position.z = 0.12; pump.add(mot);
+    const tb = box(0.1, 0.1, 0.09, mat.dark(), 0.02); tb.position.set(0, 0.11, 0.1); pump.add(tb);
+    [0.13, -0.13].forEach((dy) => { const u = cyl(0.05, 0.05, 0.06, brassM, 16); u.position.y = dy; pump.add(u); });
+    pump.position.set(x + 0.12, py, pz); g.add(pump);
+  });
+  // floor return manifold (T)
+  g.add(pipeJ([[-1.08, 0.08, 0.62], [-0.18, 0.08, 0.62]], 0.04, blackM, pprM));
+  g.add(pipeJ([[-0.63, 0.08, 0.62], [-0.63, 0.08, 1.0]], 0.04, blackM, pprM));
+  // stainless filter housing with pressure gauge
+  const fx = 0.45;
+  const fh = cyl(0.15, 0.15, 1.2, new THREE.MeshStandardMaterial({ color: 0xe3e7ea, roughness: 0.12, metalness: 1 }), 40); fh.position.set(fx, 0.72, 0.15); g.add(fh);
+  const fcap = cyl(0.17, 0.17, 0.08, mat.steel(), 40); fcap.position.set(fx, 1.36, 0.15); g.add(fcap);
+  const fbot = cyl(0.12, 0.15, 0.1, mat.steel(), 40); fbot.position.set(fx, 0.08, 0.15); g.add(fbot);
+  const gauge = new THREE.Group();
+  const face = cyl(0.07, 0.07, 0.03, mat.white(), 24); face.rotation.x = Math.PI / 2; gauge.add(face);
+  const needle = box(0.008, 0.06, 0.005, new THREE.MeshStandardMaterial({ color: 0xd32f2f }), 0.002); needle.geometry.translate(0, 0.025, 0); needle.position.z = 0.02; gauge.add(needle);
+  gauge.position.set(fx, 1.5, 0.15); g.add(gauge);
+  const stem = cyl(0.015, 0.015, 0.1, brassM, 8); stem.position.set(fx, 1.43, 0.15); g.add(stem);
+  ticks.push((dt, t) => { needle.rotation.z = -0.4 + Math.sin((t || 0) * 1.4) * 0.12; });
+  // blue softener tank with black control head
+  const sx = 1.02;
+  const blueM = new THREE.MeshPhysicalMaterial({ color: 0x1f5fb4, roughness: 0.35, clearcoat: 0.8 });
+  const st = cyl(0.27, 0.27, 1.45, blueM, 40); st.position.set(sx, 0.08 + 0.72, 0.1); g.add(st);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.27, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), blueM); dome.scale.y = 0.45; dome.position.set(sx, 1.53, 0.1); dome.castShadow = true; g.add(dome);
+  const sbase = cyl(0.28, 0.28, 0.12, mat.dark(), 40); sbase.position.set(sx, 0.06, 0.1); g.add(sbase);
+  const head = box(0.34, 0.24, 0.3, mat.dark(), 0.04); head.position.set(sx, 1.74, 0.1); g.add(head);
+  const lcd = box(0.12, 0.07, 0.01, new THREE.MeshStandardMaterial({ color: 0x0e1a14, emissive: 0x7dd3fc, emissiveIntensity: 0.6 }), 0.01); lcd.position.set(sx, 1.78, 0.255); g.add(lcd);
+  // booster pump with pressure controller
+  const bx = 1.45;
+  const bmot = cyl(0.11, 0.11, 0.3, new THREE.MeshPhysicalMaterial({ color: 0x1d4f9a, roughness: 0.4, clearcoat: 0.5 }), 24); bmot.rotation.z = Math.PI / 2; bmot.position.set(bx, 0.15, 0.55); g.add(bmot);
+  const bfoot = box(0.34, 0.04, 0.22, mat.dark(), 0.01); bfoot.position.set(bx, 0.02, 0.55); g.add(bfoot);
+  const ctrl = box(0.18, 0.2, 0.1, new THREE.MeshStandardMaterial({ color: 0x2f7fd8, roughness: 0.4 }), 0.03); ctrl.position.set(bx - 0.05, 0.42, 0.55); g.add(ctrl);
+  const cl = box(0.09, 0.05, 0.01, new THREE.MeshStandardMaterial({ color: 0x0e1a14, emissive: 0x7dffb4, emissiveIntensity: 0.8 }), 0.005); cl.position.set(bx - 0.05, 0.45, 0.61); g.add(cl);
+  // overhead treated-water line: booster → softener → filter → heaters (tall black loop, green fittings)
+  const feed = [[bx - 0.05, 0.52, 0.55], [bx - 0.05, 2.25, 0.55], [bx - 0.05, 2.25, 0.1], [sx, 2.25, 0.1], [sx, 1.86, 0.1]];
+  g.add(pipeJ(feed, 0.04, blackM, pprM));
+  const feed2 = [[sx - 0.17, 1.74, 0.1], [fx, 1.74, 0.15], [fx, 1.53, 0.15]];
+  g.add(pipeJ(feed2, 0.035, blackM, pprM));
+  const toHeaters = [[fx + 0.0, 0.2, 0.32], [0.12, 0.2, 0.32], [0.12, 2.42, 0.32], [-1.38, 2.42, 0.32], [-1.38, 1.6, 0.32]];
+  g.add(pipeJ(toHeaters, 0.04, blackM, pprM));
+  // valves (red handles) on the riser
+  [[0.12, 1.2, 0.32], [bx - 0.05, 1.3, 0.55]].forEach((p) => { const v = cyl(0.055, 0.055, 0.08, brassM, 12); v.position.set(...p); g.add(v); const hnd = box(0.14, 0.02, 0.03, new THREE.MeshStandardMaterial({ color: 0xd32f2f }), 0.008); hnd.position.set(p[0] + 0.05, p[1] + 0.05, p[2]); g.add(hnd); });
+  // water moving through the system
+  const hotFlow = flow([[0.12, 0.2, 0.36], [0.12, 2.42, 0.36], [-1.38, 2.42, 0.36], [-1.38, 1.6, 0.36]], 10, 0xff7a3d, 0.03, 0.12); g.add(hotFlow.mesh); ticks.push(hotFlow.tick);
+  const coldFlow = flow(feed.map(([x, y, z]) => [x, y, z + 0.05]), 8, 0x4fb3ff, 0.03, 0.12); g.add(coldFlow.mesh); ticks.push(coldFlow.tick);
+  const heat = particles(36, 0xbdbdbd, [1.2, 1.3, 0.5], 1, 0.08); heat.position.set(-0.75, 2.5, 0); g.add(heat); ticks.push(heat.userData.tick);
+  g.userData.tick = (dt, t) => ticks.forEach((f) => f(dt, t));
   return g;
 }
 
 function chillerSystem() {
   const g = new THREE.Group();
   const ticks = [];
-  // Water tank (horizontal)
-  const tank = cyl(0.75, 0.75, 2.2, mat.white(), 48);
-  tank.rotation.z = Math.PI / 2; tank.position.set(-0.6, 0.95, -0.4); g.add(tank);
-  [-1.6, 0.4].forEach((x) => { const s = box(0.25, 0.3, 1.2, mat.dark(), 0.04); s.position.set(x, 0.15, -0.4); g.add(s); });
-  const ring1 = cyl(0.77, 0.77, 0.05, mat.steel()); ring1.rotation.z = Math.PI / 2; ring1.position.set(-1.3, 0.95, -0.4); g.add(ring1);
-  const ring2 = ring1.clone(); ring2.position.x = 0.1; g.add(ring2);
-  // Chiller unit
+  const tankM = new THREE.MeshPhysicalMaterial({ color: 0xf6f7f6, roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.2 });
+  // vertical ribbed water tank
+  const tx = -0.6, tz = -0.35, TR = 0.72, TH = 1.6;
+  const body = cyl(TR, TR, TH, tankM, 64); body.position.set(tx, 0.05 + TH / 2, tz); g.add(body);
+  for (let i = 0; i < 6; i++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(TR + 0.005, 0.022, 10, 64), tankM); rib.rotation.x = Math.PI / 2; rib.position.set(tx, 0.22 + i * 0.27, tz); rib.castShadow = true; g.add(rib); }
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(TR, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), tankM); dome.scale.y = 0.35; dome.position.set(tx, 0.05 + TH, tz); dome.castShadow = true; g.add(dome);
+  const neck = cyl(0.22, 0.24, 0.14, tankM, 32); neck.position.set(tx, 0.05 + TH + 0.3, tz); g.add(neck);
+  const lid = cyl(0.24, 0.24, 0.05, tankM, 32); lid.position.set(tx, 0.05 + TH + 0.39, tz); g.add(lid);
+  const badge = canvasTex(256, 160, (c, w, h) => { c.fillStyle = 'rgba(0,0,0,0)'; c.clearRect(0, 0, w, h); c.fillStyle = '#0c9a4f'; for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(70 + i * 6, 40 + i * 32, 46 - i * 4, 11, -0.15, 0, Math.PI * 2); c.fill(); } c.fillStyle = '#0e1a14'; c.font = '800 30px Inter, system-ui, sans-serif'; c.fillText('CHILLED', 132, 66); c.fillStyle = '#5f6b66'; c.font = '600 20px Inter, system-ui, sans-serif'; c.fillText('WATER TANK', 132, 96); });
+  const bm = new THREE.Mesh(new THREE.CylinderGeometry(TR + 0.006, TR + 0.006, 0.42, 48, 1, true, -0.55, 1.1), new THREE.MeshStandardMaterial({ map: badge, transparent: true, roughness: 0.4 })); bm.position.set(tx, 1.12, tz); g.add(bm);
+  // outdoor condensing unit (front fan grille)
+  const ux = 0.78, uy = 0.58, uz = 0.45;
   const unit = new THREE.Group();
-  unit.add(box(1.3, 1.0, 1.0, mat.white(), 0.08));
-  const grille = box(1.1, 0.05, 0.85, mat.dark(), 0.02); grille.position.y = 0.5; unit.add(grille);
-  const fanG = new THREE.Group(); fanG.position.y = 0.55;
-  for (let i = 0; i < 4; i++) { const b = box(0.36, 0.02, 0.1, mat.steel(), 0.01); b.position.x = 0.18; const piv = new THREE.Group(); piv.rotation.y = (i * Math.PI) / 2; piv.add(b); fanG.add(piv); }
-  unit.add(fanG);
-  const stripe = box(1.32, 0.12, 1.02, mat.green(), 0.03); stripe.position.y = -0.2; unit.add(stripe);
-  const disp = box(0.34, 0.18, 0.04, new THREE.MeshStandardMaterial({ color: INK, emissive: 0xffffff, emissiveIntensity: 0.15 }), 0.02); disp.position.set(0.3, 0.15, 0.51); unit.add(disp);
-  unit.position.set(1.35, 0.5, 0.55); g.add(unit);
-  ticks.push((dt) => { fanG.rotation.y += dt * 9; });
-  // Supply/return lines
-  g.add(pipe([[0.5, 0.95, -0.4], [0.75, 0.95, -0.4], [0.75, 0.75, 0.55]], 0.055, mat.steel()));
-  g.add(pipe([[0.5, 0.65, -0.4], [0.62, 0.65, -0.4], [0.62, 0.3, 0.55], [0.7, 0.3, 0.55]], 0.055, mat.steel()));
-  // Cool mist
-  const snow = particles(50, 0xc8c8c8, [3.2, 2.6, 2.2], -1, 0.08); snow.position.set(0, 0.2, 0); g.add(snow);
-  ticks.push(snow.userData.tick);
-  g.userData.tick = (dt) => ticks.forEach((f) => f(dt));
+  unit.add(box(1.3, 0.92, 0.48, tankM, 0.05));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.03, 12, 64), new THREE.MeshStandardMaterial({ color: 0xe2e5e3, roughness: 0.4 })); ring.position.set(-0.18, 0, 0.245); unit.add(ring);
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.33, 48), new THREE.MeshStandardMaterial({ color: 0x2b3230, roughness: 0.8 })); hole.position.set(-0.18, 0, 0.236); unit.add(hole);
+  const fan = new THREE.Group(); fan.position.set(-0.18, 0, 0.245);
+  for (let k = 0; k < 3; k++) { const b = box(0.28, 0.1, 0.01, new THREE.MeshStandardMaterial({ color: 0x9aa39f, roughness: 0.5 }), 0.03); b.position.x = 0.13; b.rotation.y = 0.3; const piv = new THREE.Group(); piv.rotation.z = (k * Math.PI * 2) / 3; piv.add(b); fan.add(piv); }
+  unit.add(fan);
+  for (let r = 1; r <= 4; r++) { const gr = new THREE.Mesh(new THREE.TorusGeometry(r * 0.075, 0.004, 6, 48), mat.steel()); gr.position.set(-0.18, 0, 0.262); unit.add(gr); }
+  const sp1 = box(0.66, 0.004, 0.004, mat.steel(), 0.001); sp1.position.set(-0.18, 0, 0.262); unit.add(sp1);
+  const sp2 = sp1.clone(); sp2.rotation.z = Math.PI / 2; unit.add(sp2);
+  const side = box(0.3, 0.6, 0.01, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), 0.02); side.position.set(0.42, 0.05, 0.244); unit.add(side);
+  const tag = box(0.16, 0.22, 0.01, new THREE.MeshStandardMaterial({ map: stickerTex(), roughness: 0.6 }), 0.01); tag.position.set(0.42, -0.2, 0.25); unit.add(tag);
+  const logoS = box(0.12, 0.05, 0.01, mat.green(), 0.01); logoS.position.set(0.42, 0.26, 0.25); unit.add(logoS);
+  [-0.45, 0.45].forEach((x) => { const f = box(0.08, 0.08, 0.55, mat.white(), 0.02); f.position.set(x, -0.5, 0); unit.add(f); });
+  unit.position.set(ux, uy, uz); g.add(unit);
+  ticks.push((dt) => { fan.rotation.z -= dt * 9; });
+  // black refrigerant / water hoses: unit → tank
+  const hoseM = new THREE.MeshStandardMaterial({ color: 0x121514, roughness: 0.6 });
+  const hose = (pts, r) => { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))); const m = new THREE.Mesh(new THREE.TubeGeometry(c, 48, r, 10, false), hoseM); m.castShadow = true; g.add(m); return c; };
+  const h1 = hose([[ux + 0.66, uy + 0.2, uz - 0.05], [ux + 0.9, uy + 0.3, uz - 0.4], [tx + 0.6, 1.9, tz + 0.1], [tx + 0.25, 2.05, tz]], 0.03);
+  hose([[ux + 0.66, uy - 0.15, uz - 0.05], [ux + 0.85, uy - 0.35, uz - 0.5], [tx + 0.75, 0.45, tz + 0.25], [tx + 0.6, 0.35, tz + 0.35]], 0.03);
+  const fl = flow(h1.getPoints(20).map((v) => [v.x, v.y, v.z]), 8, 0x4fb3ff, 0.028, 0.18); g.add(fl.mesh); ticks.push(fl.tick);
+  // cool mist around the tank
+  const snow = particles(46, 0xd8f0ff, [3.0, 2.4, 2.2], -1, 0.07); snow.position.set(0, 0.2, 0); g.add(snow); ticks.push(snow.userData.tick);
+  g.userData.tick = (dt, t) => ticks.forEach((f) => f(dt, t));
   return g;
 }
 
@@ -1061,7 +1135,8 @@ function create(el) {
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   const lite = el.hasAttribute('data-lite');
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? 1 : 1.25));
+  // Speed: render at 1× pixels (big canvases at 2× cost 4× the GPU work); the scenes are soft and stylised, so this is invisible
+  renderer.setPixelRatio(1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
@@ -1078,7 +1153,7 @@ function create(el) {
   const sun = new THREE.DirectionalLight(0xffffff, 2.2);
   sun.position.set(4, 7, 5);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(lite ? 512 : 1024, lite ? 512 : 1024);
   sun.shadow.camera.left = sun.shadow.camera.bottom = -4;
   sun.shadow.camera.right = sun.shadow.camera.top = 4;
   sun.shadow.radius = 6;
@@ -1093,7 +1168,7 @@ function create(el) {
   scene.add(root);
   const texFrom = ALL_TEX.length;
   const cfg = build(root);
-  if (cfg.shadow) { const S = cfg.shadow; sun.shadow.camera.left = sun.shadow.camera.bottom = -S; sun.shadow.camera.right = sun.shadow.camera.top = S; sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.far = 40; sun.position.set(5, 9, 7); sun.shadow.camera.updateProjectionMatrix(); }
+  if (cfg.shadow) { const S = cfg.shadow; sun.shadow.camera.left = sun.shadow.camera.bottom = -S; sun.shadow.camera.right = sun.shadow.camera.top = S; sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.far = 40; sun.position.set(5, 9, 7); sun.shadow.camera.updateProjectionMatrix(); }
   const myTex = ALL_TEX.slice(texFrom);
   myTex.forEach((tx) => renderer.initTexture(tx));
   const look = new THREE.Vector3(...cfg.look);
@@ -1141,14 +1216,16 @@ function create(el) {
   }, { signal: ac.signal });
   el.addEventListener('pointerleave', () => { target.x = target.y = 0; }, { signal: ac.signal });
 
-  let visible = false, alive = true, raf = 0, last = performance.now(), time = 0;
+  let visible = false, alive = true, raf = 0, last = performance.now(), time = 0, frame = 0;
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   const io = new IntersectionObserver((entries) => { visible = entries[0].isIntersecting; if (visible) { last = performance.now(); cancelAnimationFrame(raf); loop(); } }, { rootMargin: '100px' });
   io.observe(el);
 
   function loop() {
     if (!visible || !alive) return;
     const now = performance.now();
-    if (lite && now - last < 32) { raf = requestAnimationFrame(loop); return; } // small cards: ~30 fps
+    // Speed: small cards ~24 fps, big scenes ~30 fps — the motion is slow, so this halves GPU work with no visible difference
+    if (now - last < (lite ? 40 : 32)) { raf = requestAnimationFrame(loop); return; }
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     time += dt;
@@ -1166,6 +1243,7 @@ function create(el) {
         root.position.y = Math.sin(time * 0.8) * (sw < 0.2 ? 0.015 : 0.04);
       }
     }
+    frame = (frame + 1) % 3; renderer.shadowMap.needsUpdate = frame === 0;
     renderer.render(scene, camera);
     if (reduce) return; // one static frame
     raf = requestAnimationFrame(loop);
@@ -1193,15 +1271,34 @@ function create(el) {
 
 /* Many scenes on one page: only keep a WebGL context for scenes near the screen
    (browsers cap live contexts at ~16), and free it again when the scene scrolls far away. */
+const idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 60));
+const queue = [];
+let pumping = false;
+function pump() {
+  if (pumping) return;
+  pumping = true;
+  idle(() => {
+    pumping = false;
+    const job = queue.shift();
+    if (job) { job(); if (queue.length) pump(); }
+  }, { timeout: 400 });
+}
+/* Speed: scenes are built one per idle moment, well before they scroll in (so building never blocks a scroll),
+   and only freed again when they are far away (so scrolling back does not rebuild them). */
 function mount(el) {
-  let destroy = null;
-  // phones: service cards sit in a sideways-scrolling row, so keep their scenes ready while the row is near (each still only animates while it is on screen)
+  let destroy = null, queued = false;
   const rail = window.matchMedia('(max-width: 767px)').matches ? el.closest('.bento') : null;
+  const target = rail || el;
+  const phone = window.matchMedia('(max-width: 767px)').matches;
   new IntersectionObserver((entries) => {
-    if (entries[0].isIntersecting) {
-      if (!destroy) { try { destroy = create(el); } catch (e) { console.warn('3D scene failed', e); } }
-    } else if (destroy) { destroy(); destroy = null; }
-  }, { rootMargin: '250px 0px' }).observe(rail || el);
+    if (!entries[0].isIntersecting || destroy || queued) return;
+    queued = true;
+    queue.push(() => { queued = false; if (!destroy) { try { destroy = create(el); } catch (e) { console.warn('3D scene failed', e); } } });
+    pump();
+  }, { rootMargin: phone ? '900px 0px' : '1400px 0px' }).observe(target);
+  new IntersectionObserver((entries) => {
+    if (!entries[0].isIntersecting && destroy) { destroy(); destroy = null; }
+  }, { rootMargin: phone ? '1800px 0px' : '3200px 0px' }).observe(target);
 }
 
 if (webgl()) {

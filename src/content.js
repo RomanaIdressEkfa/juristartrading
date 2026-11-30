@@ -52,7 +52,7 @@ const services = [
     icon: 'flame',
     scene: 'heater',
     ph: 'heater',
-    img: '/assets/img/photos/heater-install.jpg',
+    img: '/assets/img/photos/heater-rooftop.jpg', // client's own installation
     title: ['Central Water Heater System', 'نظام سخانات المياه المركزية'],
     menu: ['Supply, installation & maintenance', 'توريد وتركيب وصيانة'],
     tagline: ['Hot water in every bathroom and kitchen — instantly, at steady pressure.', 'مياه ساخنة في كل حمام ومطبخ — فوراً وبضغط ثابت.'],
@@ -406,6 +406,7 @@ const photos = {
   interior: '/assets/img/photos/interior-lounge.jpg',
   zigzag: '/assets/img/photos/zigzag-floor.jpg',
   epoxyInstall: '/assets/img/photos/epoxy-install.jpg',
+  heaterShop: '/assets/img/photos/heater-shop.jpg',
 };
 
 module.exports = { photos, site, areas, process, why, services, categories, products, projects };
