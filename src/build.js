@@ -183,28 +183,60 @@ const header = (page) => {
 </aside>`;
 };
 
-const footer = () => `
-<footer class="site-footer ft ft-lux">
+const footer = () => {
+  const social = [['facebook', 'Facebook', fbIcon], ['instagram', 'Instagram', igIcon], ['tiktok', 'TikTok', ttIcon]].filter(([k]) => C.site.social[k]);
+  const company = [['about/', tr('About us', 'من نحن')], ['projects/', tr('Projects', 'المشاريع')], ['shop/', tr('Shop', 'المتجر')], ['blog/', tr('Blog', 'المدونة')], ['contact/', tr('Contact', 'تواصل معنا')]];
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(C.site.mapQuery)}`;
+  return `
+<footer class="site-footer fp">
   <div class="container-site">
-    <div class="ft-row">
-      ${logo(true)}
-      <nav class="ft-nav" aria-label="${tr('Footer', 'التذييل')}">${[['services/', tr('Services', 'الخدمات')], ['about/', tr('About', 'من نحن')], ['projects/', tr('Projects', 'المشاريع')], ['blog/', tr('Blog', 'المدونة')], ['contact/', tr('Contact', 'تواصل معنا')]].map(([u, l]) => `<a href="${href(u)}">${l}</a>`).join('')}</nav>
-      <div class="ft-actions">
-        <a href="${waHello()}" target="_blank" rel="noopener" class="ft-wa" data-track="whatsapp">${waIcon('h-4 w-4')} WhatsApp</a>
-        <a href="${href('quote/')}" class="btn btn-primary btn-sm">${tr('Free quote', 'عرض سعر مجاني')} ${arrow()}</a>
+    <div class="fp-top">
+      <div>
+        <p class="fp-eyebrow">${tr('Juri Star Trading · Doha', 'جوري ستار للتجارة · الدوحة')}</p>
+        <h2 class="fp-title">${tr('Built properly.<br><span>Finished on time.</span>', 'تنفيذ متقن.<br><span>وتسليم في الموعد.</span>')}</h2>
+      </div>
+      <div class="fp-reach">
+        <p class="fp-label">${tr('Talk to us directly', 'تحدث معنا مباشرة')}</p>
+        <a href="tel:${C.site.phoneHref}" class="fp-phone" data-track="call" dir="ltr">${C.site.phone}</a>
+        <a href="mailto:${C.site.email}" class="fp-mail">${C.site.email}</a>
+        <div class="fp-actions">
+          <a href="${href('quote/')}" class="fp-btn">${tr('Request a quote', 'اطلب عرض سعر')} ${arrow('h-4 w-4')}</a>
+          <a href="${waHello()}" target="_blank" rel="noopener" class="fp-link" data-track="whatsapp">${waIcon('h-4 w-4')} WhatsApp</a>
+        </div>
       </div>
     </div>
-    <div class="ft-info">
-      <a href="tel:${C.site.phoneHref}" data-track="call">${icon('phone', 'h-4 w-4')} <span dir="ltr">${C.site.phone}</span></a>
-      <a href="mailto:${C.site.email}">${icon('mail', 'h-4 w-4')} ${C.site.email}</a>
-      <span>${icon('clock', 'h-4 w-4')} ${tr('Sat – Thu · 7 AM – 9 PM', 'السبت – الخميس · 7 ص – 9 م')}</span>
-      <span>${icon('pin', 'h-4 w-4')} ${tr('Doha, Qatar', 'الدوحة، قطر')}</span>
+
+    <div class="fp-cols">
+      <nav aria-label="${tr('Services', 'الخدمات')}">
+        <p class="fp-label">${tr('Services', 'الخدمات')}</p>
+        <ul>${C.services.map((s) => `<li><a href="${href(`services/${s.slug}/`)}">${esc(t(s.title))}</a></li>`).join('')}</ul>
+      </nav>
+      <nav aria-label="${tr('Company', 'الشركة')}">
+        <p class="fp-label">${tr('Company', 'الشركة')}</p>
+        <ul>${company.map(([u, l]) => `<li><a href="${href(u)}">${l}</a></li>`).join('')}</ul>
+      </nav>
+      <div>
+        <p class="fp-label">${tr('Showroom', 'المعرض')}</p>
+        <ul>
+          <li><a href="${mapUrl}" target="_blank" rel="noopener">${tr('Building 79, Street 578<br>Fereej Al Murra, Al Rayyan', 'مبنى 79، شارع 578<br>فريج آل مرة، الريان')}</a></li>
+          <li class="fp-dim">${tr('Saturday to Thursday<br>7:00 AM to 9:00 PM', 'السبت إلى الخميس<br>7:00 ص إلى 9:00 م')}</li>
+        </ul>
+      </div>
+      <div>
+        <p class="fp-label">${tr('Coverage', 'التغطية')}</p>
+        <ul class="fp-dim"><li>${tr('All of Qatar', 'جميع أنحاء قطر')}</li><li>${tr('Free site visit', 'زيارة موقع مجانية')}</li><li>${tr('Arabic & English', 'العربية والإنجليزية')}</li></ul>
+        ${social.length ? `<div class="fp-social">${social.map(([k, label, fn]) => `<a href="${C.site.social[k]}" target="_blank" rel="noopener" aria-label="${label}">${fn('h-4 w-4')}</a>`).join('')}</div>` : ''}
+      </div>
     </div>
-    <div class="ft-bottom">
-      <p>© <span data-year>2026</span> ${esc(t(C.site.legal))} · ${tr('CR No.', 'س.ت')} ${C.site.cr}</p>
-      <div class="ft-social">
-        ${[['facebook', 'Facebook', fbIcon], ['instagram', 'Instagram', igIcon], ['tiktok', 'TikTok', ttIcon]].filter(([k]) => C.site.social[k]).map(([k, label, fn]) => `<a href="${C.site.social[k]}" target="_blank" rel="noopener" aria-label="${label}">${fn('h-4 w-4')}</a>`).join('')}
-        <a href="${base(L === 'ar' ? 'en' : 'ar')}" class="ft-lang">${icon('globe', 'h-3.5 w-3.5', 1.8)} ${L === 'ar' ? 'English' : 'العربية'}</a>
+
+    <div class="fp-bottom">
+      <div class="fp-sign">
+        <img src="/assets/img/logo-mark.svg" alt="" width="60" height="48">
+        <p>© <span data-year>2026</span> ${esc(t(C.site.legal))}<span class="fp-sep"></span>${tr('CR', 'س.ت')} ${C.site.cr}</p>
+      </div>
+      <div class="fp-meta">
+        <a href="${base(L === 'ar' ? 'en' : 'ar')}">${L === 'ar' ? 'English' : 'العربية'}</a>
+        <a href="#" class="fp-up">${tr('Back to top', 'للأعلى')} <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></a>
       </div>
     </div>
   </div>
@@ -214,6 +246,7 @@ const footer = () => `
   <a href="tel:${C.site.phoneHref}" class="call" aria-label="${tr('Call us', 'اتصل بنا')}" data-track="call">${icon('phone', 'h-5 w-5')}</a>
 </div>
 <div class="lightbox" data-lightbox role="dialog" aria-modal="true"><button type="button" class="absolute end-5 top-5 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white" data-lightbox-close aria-label="${tr('Close', 'إغلاق')}">${icon('x', 'h-6 w-6')}</button><img alt=""></div>`;
+};
 
 const layout = (page, meta, body) => {
   const dir = L === 'ar' ? 'rtl' : 'ltr';
