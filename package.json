@@ -6,9 +6,10 @@
   "scripts": {
     "html": "node src/build.js",
     "css": "tailwindcss -i src/styles.css -o dist/assets/css/app.css --minify",
-    "build": "npm run html && npm run css",
+    "build": "npm run html && npm run css && npm run files",
     "dev": "npm run build && node scripts/serve.js",
-    "serve": "node scripts/serve.js"
+    "serve": "node scripts/serve.js",
+    "files": "node scripts/build-file-browser.js"
   },
   "devDependencies": {
     "tailwindcss": "^3.4.17"
