@@ -1,45 +1,69 @@
-# Builds the site and publishes dist/ to GitHub Pages on every push to main.
-# Repo Settings → Pages → Source must be set to "GitHub Actions".
-name: Deploy to GitHub Pages
+# Builds the site and uploads dist/ to cPanel (Hostnin) on every push to main.
+# Target: /home/endobmuc/juristartrading.com via the FTP account client@juristartrading.com
+# (that FTP account is locked to this site's folder only).
+#
+# Required repo secrets (Settings → Secrets and variables → Actions):
+#   FTP_USERNAME = client@juristartrading.com
+#   FTP_PASSWORD = the FTP password set in cPanel
+name: Deploy to cPanel
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
 concurrency:
-  group: pages
+  group: cpanel-deploy
   cancel-in-progress: true
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - name: Build (with the repository name as base path)
-        run: npm run build
-        env:
-          BASE: /${{ github.event.repository.name }}/
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - run: npm ci
+
+      # BASE is not set → site is built for the domain root (juristartrading.com/)
+      - name: Build
+        run: npm run build
+
+      # Production .htaccess for the live server (the repo-root .htaccess is for Laragon only)
+      - name: Add production .htaccess
+        run: |
+          cat > dist/.htaccess <<'HT'
+          DirectoryIndex index.html
+          ErrorDocument 404 /404.html
+          RewriteEngine On
+          # Visitor came over http (Cloudflare tells us via X-Forwarded-Proto) → send to https
+          RewriteCond %{HTTP:X-Forwarded-Proto} =http
+          RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+          # www → main domain
+          RewriteCond %{HTTP_HOST} ^www\.juristartrading\.com$ [NC]
+          RewriteRule ^ https://juristartrading.com%{REQUEST_URI} [L,R=301]
+          <IfModule mod_headers.c>
+            <FilesMatch "\.(html)$">
+              Header set Cache-Control "no-cache"
+            </FilesMatch>
+            <FilesMatch "\.(css|js|png|jpe?g|webp|svg|woff2?|glb|gltf)$">
+              Header set Cache-Control "public, max-age=604800"
+            </FilesMatch>
+          </IfModule>
+          HT
+
+      - name: Upload to cPanel (FTPS)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          # Server hostname, not the domain: Cloudflare's proxy does not pass FTP
+          server: spark.balancedserver.com
+          protocol: ftps
+          port: 21
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./dist/
+          server-dir: ./
