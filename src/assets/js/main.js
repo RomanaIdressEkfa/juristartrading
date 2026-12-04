@@ -9,7 +9,7 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
   var AR = d.documentElement.lang === 'ar';
   var WA = '97451153838';
-  var EMAIL = 'juristartrading@gmail.com';
+  var EMAIL = 'info@juristartrading.com';
 
   /* ---- Conversion tracking (only active when gtag is configured in content.js) ---- */
   function track(kind, extra) {
@@ -158,13 +158,140 @@
 
       track('lead', { method: via, service: service, form: form.getAttribute('data-source') });
       if (via === 'email') {
-        location.href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent((AR ? 'طلب عرض سعر: ' : 'Quote request: ') + service) + '&body=' + encodeURIComponent(text);
-      } else {
-        window.open('https://wa.me/' + WA + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+        // Send straight to the inbox through the server; fall back to the email app if that fails
+        var fd = new FormData();
+        fd.append('name', name); fd.append('phone', phone); fd.append('service', service);
+        fd.append('area', area); fd.append('message', msg); fd.append('page', location.href);
+        fd.append('lang', AR ? 'ar' : 'en');
+        sendMail(fd).then(function () {
+          done.textContent = AR ? 'شكراً لك. تم إرسال طلبك وسنعود إليك اليوم.' : 'Thank you. Your request has been sent and we will get back to you today.';
+          done.classList.remove('hidden');
+          form.reset();
+        }).catch(function () {
+          location.href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent((AR ? 'طلب عرض سعر: ' : 'Quote request: ') + service) + '&body=' + encodeURIComponent(text);
+          done.classList.remove('hidden');
+        });
+        return;
       }
+      window.open('https://wa.me/' + WA + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
       done.classList.remove('hidden');
     });
   });
+
+  /* ---- Contact page form: sent to the inbox by /api/contact.php ---- */
+  function sendMail(fd) {
+    return fetch('/api/contact.php', { method: 'POST', body: fd, headers: { 'X-Requested-With': 'fetch' } })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (j) { return j && j.ok ? j : Promise.reject('fail'); });
+  }
+  $$('[data-contact-form]').forEach(function (form) {
+    var started = Math.floor(Date.now() / 1000);
+    var err = $('[data-ct-error]', form), fail = $('[data-ct-fail]', form), ok = $('[data-ct-ok]', form);
+    var btn = $('button[type=submit]', form);
+    if (params.get('sent') === '1') ok.hidden = false;
+    if (params.get('error') === '1') fail.hidden = false;
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      err.hidden = fail.hidden = ok.hidden = true;
+      if (form.company.value) return;
+      var name = form.name.value.trim(), phone = form.phone.value.trim();
+      if (!name || !/^[0-9+\-\s()]{7,}$/.test(phone)) { err.hidden = false; (name ? form.phone : form.name).focus(); return; }
+      form.t.value = started;
+      var label = btn.innerHTML;
+      btn.disabled = true; btn.textContent = AR ? 'جارٍ الإرسال…' : 'Sending…';
+      sendMail(new FormData(form)).then(function () {
+        track('lead', { method: 'form', form: 'contact' });
+        form.reset(); ok.hidden = false;
+      }).catch(function () { fail.hidden = false; })
+        .then(function () { btn.disabled = false; btn.innerHTML = label; });
+    });
+  });
+
+  /* ---- Scroll animations (AOS) ---- */
+  window.addEventListener('DOMContentLoaded', function () {
+    if (window.AOS && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      window.AOS.init({ duration: 900, easing: 'ease-out-cubic', once: true, offset: 60 });
+      window.addEventListener('load', function () { window.AOS.refresh(); });
+    } else {
+      $$('[data-aos]').forEach(function (el) { el.removeAttribute('data-aos'); });
+    }
+  });
+
+  /* ---- Home hero slider: text + image change together, progress bars, swipe ---- */
+  $$('[data-jx-slider]').forEach(function (root) {
+    var n = $$('.jx-hero-text', root).length, cur = 0, timer;
+    var ms = parseInt(root.getAttribute('data-ms'), 10) || 4500;
+    var dots = $$('[data-jx-dot]', root), count = $('[data-jx-count]', root);
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function show(i) {
+      cur = (i + n) % n;
+      $$('[data-jx-i]', root).forEach(function (el) {
+        var on = +el.getAttribute('data-jx-i') === cur;
+        el.classList.toggle('is-on', on);
+        if (el.classList.contains('jx-hero-text')) el.setAttribute('aria-hidden', on ? 'false' : 'true');
+      });
+      dots.forEach(function (d, k) {
+        d.classList.remove('is-on');
+        d.classList.toggle('is-done', k < cur);
+        d.setAttribute('aria-selected', k === cur ? 'true' : 'false');
+      });
+      void root.offsetWidth; // restart the progress bar animation
+      dots[cur].classList.add('is-on');
+      if (count) count.textContent = '0' + (cur + 1);
+    }
+    function play() { clearInterval(timer); root.classList.remove('is-paused'); if (!reduce) timer = setInterval(function () { show(cur + 1); }, ms); }
+    function pause() { clearInterval(timer); root.classList.add('is-paused'); }
+    dots.forEach(function (d, k) { d.addEventListener('click', function () { show(k); play(); }); });
+    var nx = $('[data-jx-next]', root), pv = $('[data-jx-prev]', root);
+    if (nx) nx.addEventListener('click', function () { show(cur + 1); play(); });
+    if (pv) pv.addEventListener('click', function () { show(cur - 1); play(); });
+    var stage = $('.jx-hero-stage', root);
+    if (stage) { stage.addEventListener('mouseenter', pause); stage.addEventListener('mouseleave', play); }
+    // swipe on touch screens
+    var x0 = null;
+    root.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    root.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) < 45) return;
+      var fwd = dx < 0; if (d.documentElement.dir === 'rtl') fwd = !fwd;
+      show(cur + (fwd ? 1 : -1)); play();
+    }, { passive: true });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); else play(); });
+    show(0); play();
+  });
+
+  /* ---- Home products carousel: centre card is lifted, side cards tilt ---- */
+  $$('[data-jx-car]').forEach(function (car) {
+    var track = $('[data-jx-track]', car), cards = $$('[data-jx-card]', car), raf;
+    function mark() {
+      var r = track.getBoundingClientRect(), mid = r.left + r.width / 2, best = 0, bd = 1e9;
+      cards.forEach(function (c, i) { var b = c.getBoundingClientRect(), d = Math.abs(b.left + b.width / 2 - mid); if (d < bd) { bd = d; best = i; } });
+      cards.forEach(function (c, i) {
+        c.classList.toggle('is-center', i === best);
+        var before = (i < best) !== (d.documentElement.dir === 'rtl');
+        c.classList.toggle('is-left', i !== best && before);
+        c.classList.toggle('is-right', i !== best && !before);
+      });
+      return best;
+    }
+    function offset(c) { var r = track.getBoundingClientRect(), b = c.getBoundingClientRect(); return (b.left + b.width / 2) - (r.left + r.width / 2); }
+    function go(i, instant) {
+      var c = cards[Math.max(0, Math.min(cards.length - 1, i))];
+      track.scrollTo({ left: track.scrollLeft + offset(c), behavior: instant ? 'auto' : 'smooth' });
+    }
+    track.addEventListener('scroll', function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(mark); }, { passive: true });
+    $('[data-jx-car-prev]', car).addEventListener('click', function () { go(mark() - 1); });
+    $('[data-jx-car-next]', car).addEventListener('click', function () { go(mark() + 1); });
+    // start with the water heater in the middle, like the design
+    var start = cards.findIndex(function (c) { return c.classList.contains('is-center'); });
+    go(start, true);
+    mark();
+    window.addEventListener('resize', mark);
+  });
+
+  /* ---- Footer back-to-top ---- */
+  $$('.fw-top').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }); });
 
   /* ---- Lightbox for project photos ---- */
   var lb = $('[data-lightbox]');
@@ -173,6 +300,37 @@
     var trg = e.target.closest('[data-lightbox-src]');
     if (trg && lb) { lb.querySelector('img').src = trg.getAttribute('data-lightbox-src'); lb.classList.add('open'); return; }
     if (lb && (e.target === lb || e.target.closest('[data-lightbox-close]'))) closeLightbox();
+  });
+
+  /* ---- Projects gallery: full-screen viewer with prev / next, keys and swipe ---- */
+  $$('[data-gal]').forEach(function (grid) {
+    var lbx = $('[data-gal-lb]'); if (!lbx) return;
+    var btns = $$('[data-gal-i]', grid), img = $('[data-gal-img]', lbx), cap = $('[data-gal-cap]', lbx), sub = $('[data-gal-sub]', lbx), num = $('[data-gal-n]', lbx);
+    var cur = 0, x0 = null, last = null;
+    function show(i) {
+      cur = (i + btns.length) % btns.length;
+      var b = btns[cur];
+      lbx.classList.remove('is-in'); void lbx.offsetWidth;
+      img.src = b.getAttribute('data-src'); img.alt = b.getAttribute('data-cap');
+      cap.textContent = b.getAttribute('data-cap'); sub.textContent = b.getAttribute('data-sub');
+      num.textContent = (cur + 1) + ' / ' + btns.length;
+      lbx.classList.add('is-in');
+    }
+    function open(i) { last = d.activeElement; lbx.hidden = false; d.documentElement.style.overflow = 'hidden'; requestAnimationFrame(function () { lbx.classList.add('open'); }); show(i); $('[data-gal-close]', lbx).focus(); }
+    function close() { lbx.classList.remove('open'); d.documentElement.style.overflow = ''; setTimeout(function () { lbx.hidden = true; }, 250); if (last) last.focus(); }
+    btns.forEach(function (b, i) { b.addEventListener('click', function () { open(i); }); });
+    $('[data-gal-close]', lbx).addEventListener('click', close);
+    $('[data-gal-prev]', lbx).addEventListener('click', function () { show(cur + (AR ? 1 : -1)); });
+    $('[data-gal-next]', lbx).addEventListener('click', function () { show(cur + (AR ? -1 : 1)); });
+    lbx.addEventListener('click', function (e) { if (e.target === lbx) close(); });
+    d.addEventListener('keydown', function (e) {
+      if (lbx.hidden) return;
+      if (e.key === 'Escape') close();
+      if (e.key === 'ArrowRight') show(cur + (AR ? -1 : 1));
+      if (e.key === 'ArrowLeft') show(cur + (AR ? 1 : -1));
+    });
+    lbx.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    lbx.addEventListener('touchend', function (e) { if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(cur + ((dx < 0) !== AR ? 1 : -1)); x0 = null; });
   });
 
   /* ---- Print data sheet ---- */
@@ -266,6 +424,91 @@
         panes.forEach(function (p, k) { p.classList.toggle('is-on', k === i); });
       });
     });
+  });
+
+  /* ---- Water comfort: scroll-pinned steps (3 scrolls = 3 steps) driving water3d.js via `wc:stage` ---- */
+  $$('[data-wc]').forEach(function (wc) {
+    var pin = wc.closest('[data-wc-pin]');
+    var tabs = $$('[data-wc-tab]', wc), imgs = $$('[data-wc-i]', wc), dots = $$('[data-wc-dot]', wc);
+    var val = wc.querySelector('[data-wc-val]'), unit = wc.querySelector('[data-wc-unit]'), lab = wc.querySelector('[data-wc-lab]');
+    var more = wc.querySelector('[data-wc-more]');
+    var cur = -1, raf = null, ticking = false, n = tabs.length;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var hdr = d.querySelector('.site-header');
+    function setHdr() { if (hdr) d.documentElement.style.setProperty('--hdr', hdr.offsetHeight + 'px'); }
+    setHdr();
+    function count(to, dec) {
+      cancelAnimationFrame(raf);
+      var from = parseFloat(val.textContent) || 0, t0 = performance.now(), dur = reduce ? 1 : 1100;
+      (function step(now) {
+        var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        val.textContent = (from + (to - from) * e).toFixed(dec);
+        if (k < 1) raf = requestAnimationFrame(step);
+      })(t0);
+    }
+    function go(i) {
+      if (i === cur) return;
+      cur = i;
+      tabs.forEach(function (t, j) { t.classList.toggle('is-on', j === cur); t.classList.toggle('is-done', j < cur); t.setAttribute('aria-selected', j === cur); });
+      imgs.forEach(function (im, j) { im.classList.toggle('is-on', j === cur); });
+      dots.forEach(function (dd, j) { dd.classList.toggle('is-on', j === cur); });
+      var t = tabs[cur], v = parseFloat(t.getAttribute('data-val'));
+      count(v, String(v).indexOf('.') > -1 ? 1 : 0);
+      unit.textContent = t.getAttribute('data-unit');
+      lab.textContent = t.getAttribute('data-label');
+      if (more) more.setAttribute('href', t.getAttribute('data-href'));
+      wc.__wc = { active: cur };
+      wc.dispatchEvent(new CustomEvent('wc:stage', { detail: { active: cur } }));
+    }
+    // progress through the pinned section: 0 → 1 over (section height − viewport)
+    function range() {
+      var r = pin.getBoundingClientRect(), top = r.top + window.pageYOffset, len = pin.offsetHeight - window.innerHeight;
+      return { top: top, len: Math.max(1, len) };
+    }
+    function update() {
+      ticking = false;
+      if (!pin || reduce) return;
+      var R = range(), p = (window.pageYOffset - R.top) / R.len;
+      p = Math.max(0, Math.min(1, p));
+      var f = p * n * 1.02, i = Math.min(n - 1, Math.floor(f));   // small tail so step 3 reads as complete before release
+      go(i);
+      wc.style.setProperty('--wc-p', Math.min(1, f - i).toFixed(3));
+      if (p >= .999) tabs[n - 1].classList.add('is-done');
+      else if (cur === n - 1) tabs[n - 1].classList.remove('is-done');
+    }
+    // magnet: when a scroll gesture ends inside the pinned range, glide to the nearest step so each scroll lands on one complete step
+    var idle = null, snapping = false, lastY = window.pageYOffset, dir = 1;
+    function magnet() {
+      if (snapping) { snapping = false; return; }
+      var R = range(), p = (window.pageYOffset - R.top) / R.len;
+      if (p <= 0.001 || p >= 0.999) return;
+      var pts = [], j;
+      for (j = 0; j < n; j++) pts.push((j + 0.92) / (n * 1.02));   // each step shown fully (bar ~full)
+      pts.unshift(0); pts.push(1);
+      var best = pts[0], bd = 9;
+      pts.forEach(function (q) { var dd = Math.abs(q - p) + ((q - p) * dir < 0 ? 0.08 : 0); if (dd < bd) { bd = dd; best = q; } });
+      if (Math.abs(best - p) * R.len < 8) return;
+      snapping = true;
+      window.scrollTo({ top: R.top + best * R.len, behavior: 'smooth' });
+    }
+    function onScroll() {
+      var y = window.pageYOffset; if (y !== lastY) { dir = y > lastY ? 1 : -1; lastY = y; }
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+      clearTimeout(idle); idle = setTimeout(magnet, 140);
+    }
+    tabs.forEach(function (t, j) {
+      t.addEventListener('click', function () {
+        if (!pin || reduce) { go(j); return; }
+        var R = range();
+        window.scrollTo({ top: R.top + R.len * ((j + .15) / n), behavior: 'smooth' });
+      });
+    });
+    wc.__wc = { active: 0 };
+    go(0);
+    if (reduce || !pin) { wc.style.setProperty('--wc-p', 1); return; }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', function () { setHdr(); onScroll(); });
+    update();
   });
 
   /* ---- Footer year ---- */
