@@ -348,7 +348,7 @@ function init() {
   const hotFlow = flow(hotPath, 46, '#ffb347', '#ff4d12', 0.3, false);
   const coolFlow = flow(coolPath, 40, '#4fc3ff', '#1f6bff', 0.24, true);
   const riseFlow = flow(riserPath, 56, '#19d3a0', '#00936a', 0.28, false);
-  hotFlow.speed = 0.2; coolFlow.speed = 0.16; riseFlow.speed = 0.24;
+  hotFlow.speed = 0.32; coolFlow.speed = 0.26; riseFlow.speed = 0.38;
 
   // steam above the heaters
   const steam = [];  // soft white puffs
@@ -388,6 +388,51 @@ function init() {
   const waterCool = { v: 0 };
   const pumpBeat = { v: 0 };
 
+  /* ---------- step callouts: numbered labels pinned to the 3D parts (decorative, aria-hidden) ---------- */
+  const V = (g, x, y, z) => new THREE.Vector3(x, y, z).add(g.position);
+  const T = (en, arT) => (ar ? arT : en);
+  const TAGS = [
+    [[V(heaterG, 0.75, 1.45, 0.2), T('Filter cleans the water', 'فلتر ينقّي المياه')],
+     [V(heaterG, -1.1, 3.0, 0), T('Heater warms to 60°C', 'السخان يسخّن حتى 60°م')],
+     [hotPath.getPointAt(1), T('Hot water to every tap', 'ماء ساخن لكل حنفية')]],
+    [[V(chillG, -0.45, 1.45, -0.5), T('Roof tank water 35°C', 'مياه الخزان 35°م')],
+     [V(chillG, 0.55, 1.15, 0.55), T('Chiller cools the loop', 'المبرد يبرّد الدورة')],
+     [V(chillG, -0.2, 0.2, 1.3), T('Cool 22°C water to taps', 'مياه باردة 22°م للحنفيات')]],
+    [[V(pumpG, 0.7, 1.25, 0.05), T('Pressure tank', 'خزان الضغط')],
+     [V(pumpG, -0.28, 1.75, 0), T('Twin booster pumps', 'مضختان معززتان')],
+     [riserPath.getPointAt(1), T('Steady pressure on every floor', 'ضغط ثابت في كل طابق')]],
+  ];
+  const tagLayer = document.createElement('div');
+  tagLayer.className = 'w3d-tags';
+  tagLayer.setAttribute('aria-hidden', 'true');
+  host.appendChild(tagLayer);
+  const tagEls = TAGS.map((set) => set.map(([, label], i) => {
+    const el = document.createElement('span');
+    el.className = 'w3d-tag';
+    el.innerHTML = `<i>${i + 1}</i><b>${label}</b>`;
+    tagLayer.appendChild(el);
+    return el;
+  }));
+  let tagTimers = [];
+  function showTags(a, first) {
+    tagTimers.forEach(clearTimeout);
+    tagTimers = [];
+    tagEls.flat().forEach((el) => el.classList.remove('is-on'));
+    tagEls[a].forEach((el, i) => tagTimers.push(setTimeout(() => el.classList.add('is-on'), reduce ? 0 : (first ? 300 : 650) + i * 380)));
+  }
+  const pv = new THREE.Vector3();
+  function placeTags() {
+    const w = host.clientWidth, h = host.clientHeight;
+    TAGS.forEach((set, a) => set.forEach(([p], i) => {
+      const el = tagEls[a][i];
+      if (a !== act) return;
+      pv.copy(p).project(camera);
+      const x = Math.max(8, Math.min(w - 8, (pv.x + 1) / 2 * w)), y = Math.max(8, Math.min(h - 8, (1 - pv.y) / 2 * h));
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      el.classList.toggle('is-flip', x > w * 0.62);
+    }));
+  }
+
   /* ---------- acts ---------- */
   function play(a, first) {
     killGroup('act');
@@ -395,31 +440,35 @@ function init() {
     const R = RINGS[a];
     tween(ringS, { s: 0.01, o: 0 }, 0.25, 0, ease.out, 'act');
     tween(ringS, { x: R.x, y: R.y, z: R.z }, 0.01, 0.26, ease.out, 'act');
-    tween(ringS, { s: R.s, o: 1 }, 0.8, 0.3, ease.back, 'act');
+    tween(ringS, { s: R.s, o: 1 }, 0.5, 0.28, ease.back, 'act');
     // the active system pops, the others settle
     groups.forEach((g, i) => {
       if (i === a) {
         g.scale.setScalar(first ? 0.001 : 0.82);
-        tween(g.scale, { x: 1, y: 1, z: 1 }, 0.9, 0.15, ease.back, 'act');
+        tween(g.scale, { x: 1, y: 1, z: 1 }, 0.6, 0.1, ease.back, 'act');
       } else tween(g.scale, { x: 1, y: 1, z: 1 }, 0.4, 0, ease.out, 'act');
     });
     // flows + effects
-    tween(hotFlow.on, { v: a === 0 ? 1 : 0 }, 0.6, a === 0 ? 0.6 : 0, ease.out, 'act');
-    tween(steamOn, { v: a === 0 ? 1 : 0 }, 0.8, a === 0 ? 1.4 : 0, ease.out, 'act');
-    tween(windows[0].glowOn, { v: a === 0 ? 1 : 0 }, 0.8, a === 0 ? 1.6 : 0, ease.out, 'act');
-    tween(coolFlow.on, { v: a === 1 ? 1 : 0 }, 0.6, a === 1 ? 0.6 : 0, ease.out, 'act');
-    tween(fanSpin, { v: a === 1 ? 16 : 0.6 }, 1.4, a === 1 ? 0.4 : 0, ease.inOut, 'act');
-    tween(waterCool, { v: a === 1 ? 1 : 0 }, 1.4, a === 1 ? 0.9 : 0, ease.inOut, 'act');
-    tween(frostOn, { v: a === 1 ? 1 : 0 }, 0.8, a === 1 ? 1.2 : 0, ease.out, 'act');
-    tween(riseFlow.on, { v: a === 2 ? 1 : 0 }, 0.6, a === 2 ? 0.6 : 0, ease.out, 'act');
-    tween(pumpBeat, { v: a === 2 ? 1 : 0 }, 0.5, a === 2 ? 0.4 : 0, ease.out, 'act');
+    tween(hotFlow.on, { v: a === 0 ? 1 : 0 }, 0.4, a === 0 ? 0.3 : 0, ease.out, 'act');
+    tween(steamOn, { v: a === 0 ? 1 : 0 }, 0.5, a === 0 ? 0.7 : 0, ease.out, 'act');
+    tween(windows[0].glowOn, { v: a === 0 ? 1 : 0 }, 0.5, a === 0 ? 0.8 : 0, ease.out, 'act');
+    tween(coolFlow.on, { v: a === 1 ? 1 : 0 }, 0.4, a === 1 ? 0.3 : 0, ease.out, 'act');
+    tween(fanSpin, { v: a === 1 ? 18 : 0.6 }, 0.9, a === 1 ? 0.2 : 0, ease.inOut, 'act');
+    tween(waterCool, { v: a === 1 ? 1 : 0 }, 0.9, a === 1 ? 0.45 : 0, ease.inOut, 'act');
+    tween(frostOn, { v: a === 1 ? 1 : 0 }, 0.5, a === 1 ? 0.6 : 0, ease.out, 'act');
+    tween(riseFlow.on, { v: a === 2 ? 1 : 0 }, 0.4, a === 2 ? 0.3 : 0, ease.out, 'act');
+    tween(pumpBeat, { v: a === 2 ? 1 : 0 }, 0.35, a === 2 ? 0.2 : 0, ease.out, 'act');
     if (a === 2) {
-      tween(windows[0].glowOn, { v: 0.9 }, 0.7, 1.4, ease.out, 'act');
-      tween(windows[1].glowOn, { v: 0.9 }, 0.7, 2.1, ease.out, 'act');
+      tween(windows[0].glowOn, { v: 0.9 }, 0.45, 0.7, ease.out, 'act');
+      tween(windows[1].glowOn, { v: 0.9 }, 0.45, 1.0, ease.out, 'act');
     } else tween(windows[1].glowOn, { v: 0 }, 0.5, 0, ease.out, 'act');
     // camera
     killGroup('cam');
-    tween(cam, CAMS[a], first ? 0.01 : 2.1, 0, ease.inOut, 'cam');
+    if (first && box.hasAttribute('data-wc-fixed')) {   // service hero: fly in like a short video
+      Object.assign(cam, { x: CAMS[a].x * 1.9, y: CAMS[a].y * 1.7, z: CAMS[a].z * 1.9 });
+      tween(cam, CAMS[a], 1.6, 0.1, ease.inOut, 'cam');
+    } else tween(cam, CAMS[a], first ? 0.01 : 1.2, 0, ease.inOut, 'cam');
+    showTags(a, first);
   }
 
   /* ---------- size ---------- */
@@ -504,6 +553,7 @@ function init() {
     mat.water.emissiveIntensity = 0.32 + Math.sin(t * 1.6) * 0.06;
 
     renderer.render(scene, camera);
+    placeTags();
     raf = requestAnimationFrame(frame);
   }
 
@@ -523,7 +573,7 @@ function init() {
         started = true;
         host.classList.add('is-3d');
         canvas.style.opacity = '1';
-        onStage(box.__wc || { active: 0 });
+        onStage(box.__wc || { active: +(box.getAttribute('data-wc-fixed') || 0) });
       }
       cancelAnimationFrame(raf);
       clock.getDelta();

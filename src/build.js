@@ -6,6 +6,7 @@ const C = require('./content');
 C.services.forEach((s) => { delete s.price; });
 (C.products || []).forEach((p) => { delete p.price; });
 const POSTS = require('./blog');
+const SVD = require('./svcdetail');
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
@@ -133,7 +134,7 @@ const header = (page) => {
     [tr('Overview', 'نظرة عامة'), href('services/' + s.slug + '/')],
     ...s.options.map((o) => [t(o.t), href('services/' + s.slug + '/')]),
     [tr('Price guide & data sheet', 'دليل الأسعار وملف المواصفات'), href('services/' + s.slug + '/datasheet/')],
-    [tr('Request a quote', 'اطلب عرض سعر'), href('quote/?service=' + s.slug)],
+    [tr('Request a quote', 'اطلب عرض سعر'), href('contact/?service=' + s.slug)],
   ], s.img]);
   // simple dropdown: one short list (icon + name) and a "see all" link
   const ddItems = {
@@ -248,7 +249,7 @@ const layout = (page, meta, body) => {
     address: { '@type': 'PostalAddress', streetAddress: 'Building 79, Street 578, Zone 55, Fereej Al Murra', addressLocality: 'Al Rayyan', addressRegion: 'Doha', postOfficeBoxNumber: C.site.poBox, addressCountry: 'QA' },
     areaServed: 'Qatar',
   }].concat(meta.jsonld ? [].concat(meta.jsonld) : []);
-  const uses3d = page.scene || page.room || page.water;
+  const uses3d = page.scene || page.room || page.water || page.s3d;
 
   return `<!doctype html>
 <html lang="${L}" dir="${dir}">
@@ -298,6 +299,7 @@ ${footer()}
 ${uses3d ? `<script type="module" src="/assets/js/scene3d.js?v=${ASSET_V}"></script>` : ''}
 ${page.room ? `<script type="module" src="/assets/js/room3d.js?v=${ASSET_V}"></script>` : ''}
 ${page.water ? `<script type="module" src="/assets/js/water3d.js?v=${ASSET_V}"></script>` : ''}
+${page.s3d ? `<script type="module" src="/assets/js/svc3d.js?v=${ASSET_V}"></script>` : ''}
 </body>
 </html>`;
 };
@@ -363,16 +365,17 @@ const projectCard = (p, i) => {
 
 const productCard = (p, i) => {
   const c = cat(p.cat);
-  return `<article class="group card card-hover flex flex-col overflow-hidden" data-filter-item="${p.cat}" data-search="${esc((p.name[0] + ' ' + p.name[1] + ' ' + p.excerpt[0]).toLowerCase())}" ${reveal('up', (i % 4) * 70)}>
-  <a href="${href('shop/' + p.slug + '/')}" class="r3d-box m-2 mb-0 block aspect-[4/3] overflow-hidden rounded-[16px]">
+  const wa = waLink(tr(`Hello Juri Star Trading, I would like details about: ${p.name[0]}`, `مرحباً جوري ستار للتجارة، أريد تفاصيل عن: ${p.name[1]}`));
+  return `<article class="group card card-hover relative flex flex-col overflow-hidden" data-filter-item="${p.cat}" data-search="${esc((p.name[0] + ' ' + p.name[1] + ' ' + p.excerpt[0]).toLowerCase())}" ${reveal('up', (i % 4) * 70)}>
+  <div class="r3d-box m-2 mb-0 block aspect-[4/3] overflow-hidden rounded-[16px]">
     ${media({ img: p.img, ph: p.ph, ic: p.icon, alt: t(p.name), cls: 'r3d h-full w-full transition duration-700 group-hover:scale-105' })}
-  </a>
+  </div>
   <div class="flex flex-1 flex-col p-4">
     <p class="text-xs text-muted">${esc(t(c.t))}</p>
-    <h3 class="mt-1 font-bold leading-snug"><a href="${href('shop/' + p.slug + '/')}" class="hover:text-brand-600">${esc(t(p.name))}</a></h3>
+    <h3 class="mt-1 font-bold leading-snug"><a href="${wa}" target="_blank" rel="noopener" class="after:absolute after:inset-0 hover:text-brand-600" data-track="whatsapp">${esc(t(p.name))}</a></h3>
     <div class="mt-auto flex items-center justify-between gap-2 pt-4">
-      <span></span>
-      <a href="${waLink(tr(`Hello, I am interested in: ${p.name[0]}`, `مرحباً، أنا مهتم بـ: ${p.name[1]}`))}" target="_blank" rel="noopener" class="grid h-9 w-9 place-items-center rounded-full bg-brand-50 text-brand-600 hover:bg-brand-500 hover:text-white" aria-label="${tr('Enquire on WhatsApp', 'استفسر عبر واتساب')}" data-track="whatsapp">${waIcon('h-4 w-4')}</a>
+      <span class="text-xs font-semibold text-brand-600">${tr('Ask on WhatsApp', 'اسأل عبر واتساب')}</span>
+      <span class="grid h-9 w-9 place-items-center rounded-full bg-brand-50 text-brand-600 transition group-hover:bg-brand-500 group-hover:text-white" aria-hidden="true">${waIcon('h-[18px] w-[18px]')}</span>
     </div>
   </div>
 </article>`;
@@ -412,7 +415,7 @@ const quoteForm = ({ selected = '', source = 'quote', compact = false, bare = fa
 
 const processSteps = () => `<section class="sec sec-dark">
   <div class="container-site">
-    ${sectionRow({ eyebrow: tr('How it works', 'كيف نعمل'), title: tr('Done in <span class="text-grad">4 simple steps</span>', 'ننجزها في <span class="text-grad">4 خطوات بسيطة</span>'), text: tr('No hidden costs, no surprises.', 'بدون تكاليف مخفية أو مفاجآت.'), link: [href('quote/'), tr('Get started', 'ابدأ الآن')], primary: true })}
+    ${sectionRow({ eyebrow: tr('How it works', 'كيف نعمل'), title: tr('Done in <span class="text-grad">4 simple steps</span>', 'ننجزها في <span class="text-grad">4 خطوات بسيطة</span>'), text: tr('No hidden costs, no surprises.', 'بدون تكاليف مخفية أو مفاجآت.'), link: [href('contact/'), tr('Get started', 'ابدأ الآن')], primary: true })}
     <ol class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
       ${C.process.map((s, i) => `<li class="rounded-[var(--radius)] bg-white p-4 text-ink sm:p-6" ${reveal('up', i * 80)}>
         <span class="font-head text-3xl font-bold text-brand-500">0${i + 1}</span>
@@ -471,7 +474,7 @@ function homePage() {
       </div>
       <div class="svx-boxes">
         ${items.map((it, k) => `<div class="svx-box" ${reveal('up', 60 + k * 60)}><span class="svx-bic">${icon(it.ic || 'check', 'h-4 w-4', 2.2)}</span><p class="svx-bt">${esc(t(it.t))}</p>${it.d ? `<p class="svx-bd">${esc(t(it.d))}</p>` : ''}</div>`).join('')}
-        <a href="${href('quote/?service=' + s.slug)}" class="svx-box svx-go" ${reveal('up', 240)}><span class="svx-bt">${tr('Free site visit &amp; quote', 'زيارة مجانية وعرض سعر')}</span><span class="svx-arrow">${arrow('h-5 w-5')}</span></a>
+        <a href="${href('contact/?service=' + s.slug)}" class="svx-box svx-go" ${reveal('up', 240)}><span class="svx-bt">${tr('Free site visit &amp; quote', 'زيارة مجانية وعرض سعر')}</span><span class="svx-arrow">${arrow('h-5 w-5')}</span></a>
       </div>
     </div>
   </div>
@@ -563,7 +566,7 @@ function homePage() {
     <div class="jx-wc-copy">
       ${jxHead(tr('Water Comfort', 'أنظمة'), tr('Systems', 'راحة المياه'))}
       <div class="jx-wc-tabs" role="tablist" aria-label="${tr('Water systems', 'أنظمة المياه')}">${wc.map((w, i) => `<button type="button" role="tab" class="jx-wc-tab${i === 0 ? ' is-on' : ''}" data-wc-tab="${i}" data-val="${w.val}" data-unit="${w.unit}" data-label="${esc(w.lab)}" data-href="${href('services/' + w.slug + '/')}" aria-selected="${i === 0}">
-        <span class="jx-wc-ic"><span class="jx-wc-n">${icon(w.ic, 'h-5 w-5', 1.9)}</span><span class="jx-wc-k">${tick}</span></span><span class="jx-wc-tx"><b>${w.t}</b><small>${w.d}</small></span>
+        <span class="jx-wc-ic"><span class="jx-wc-n">${icon(w.ic, 'h-5 w-5', 1.9)}</span><span class="jx-wc-k">${tick}</span></span><span class="jx-wc-tx"><b>${w.t}</b></span>
       </button>`).join('')}</div>
       <div class="jx-wc-act"><a href="${href('contact/')}" class="jx-btn">${tr('Book a Free Site Visit', 'احجز زيارة مجانية')} ${jxGo}</a><a href="${href('services/' + wc[0].slug + '/')}" class="jx-pill" data-wc-more>${tr('Learn More', 'اعرف المزيد')}<span class="sr-only">${tr(' about this water system', ' عن هذا النظام')}</span> ${arrow('h-4 w-4')}</a></div>
     </div>
@@ -601,11 +604,11 @@ function homePage() {
   </div>
 </section>`;
 
-  const projects = [['work/marble-tv-wall-walnut', tr('Bookmatched marble TV wall', 'جدار تلفاز رخامي متناظر')], ['work/majlis-gold-ceiling', tr('Majlis gold CNC ceiling', 'سقف مجلس بإطار ذهبي')], ['work/blue-marble-mirror-wall', tr('Blue marble &amp; mirror wall', 'جدار رخام أزرق ومرايا')], ['work/crescent-mirror-wall', tr('Backlit crescent mirror wall', 'جدار مرآة هلالية مضيئة')]];
+  const projects = [['home/insp-lobby', tr('Villa reception lobby', 'ردهة استقبال فيلا')], ['home/insp-bath', tr('Spa bathroom', 'حمام بطابع سبا')], ['home/insp-pool', tr('Indoor pool lounge', 'صالة مسبح داخلي')], ['home/insp-living', tr('Modern majlis', 'مجلس عصري')]];
   const jxProjects = `<section class="jx-sec">
   <div class="container-site">
-    <div class="jx-row" ${reveal('up')}>${jxHead(tr('Our', ''), tr('Projects', 'مشاريعنا'))}<a href="${href('projects/')}" class="jx-pill">${tr('View All Projects', 'عرض كل المشاريع')} ${arrow('h-4 w-4')}</a></div>
-    <div class="jx-proj">${projects.map(([img, label], i) => `<a href="${href('projects/')}" class="jx-proj-i" ${reveal('up', i * 80)}><img src="/assets/img/${img}.webp" alt="${tr('Juri Star project photo', 'صورة مشروع جوري ستار')} ${i + 1}" width="1200" height="900" loading="lazy" decoding="async"><span>${label}</span></a>`).join('')}</div>
+    <div class="jx-row" ${reveal('up')}>${jxHead(tr('Design', 'أفكار'), tr('Inspiration', 'تصميم ملهمة'))}<a href="${href('projects/')}" class="jx-pill">${tr('See Our Real Projects', 'شاهد مشاريعنا الفعلية')} ${arrow('h-4 w-4')}</a></div>
+    <div class="jx-proj">${projects.map(([img, label], i) => `<a href="${href('projects/')}" class="jx-proj-i" ${reveal('up', i * 80)}><img src="/assets/img/${img}.webp" alt="${tr('Design inspiration', 'فكرة تصميم')}: ${label}" width="1200" height="900" loading="lazy" decoding="async"><span>${label}</span></a>`).join('')}</div>
   </div>
 </section>`;
 
@@ -639,7 +642,7 @@ function servicesPage() {
   const page = { key: 'services', path: 'services/', nav: 'services' };
   const body = `${pageHero({ chip: tr('What we do', 'ماذا نقدم'), title: tr('Our <span class="text-grad">services</span>', '<span class="text-grad">خدماتنا</span>'), text: tr('Supply and installation by one team, with a free site visit and a written quote for every job.', 'توريد وتركيب بواسطة فريق واحد، مع زيارة موقع مجانية وعرض سعر مكتوب لكل عمل.'), crumbs: [[tr('Services', 'الخدمات')]] })}
 <section class="sec"><div class="container-site grid gap-4 md:grid-cols-2 lg:grid-cols-6">${C.services.map((s, i) => svc3dCard(s, i)).join('')}
-  <a href="${href('quote/')}" class="card flex flex-col justify-between gap-5 overflow-hidden p-6 sm:p-8 md:col-span-2 lg:col-span-6 lg:flex-row lg:items-center" ${reveal('up', 200)}>
+  <a href="${href('contact/')}" class="card flex flex-col justify-between gap-5 overflow-hidden p-6 sm:p-8 md:col-span-2 lg:col-span-6 lg:flex-row lg:items-center" ${reveal('up', 200)}>
     <span class="ico">${icon('file')}</span>
     <div><h3 class="text-2xl font-bold">${tr('Not sure what you need?', 'لست متأكداً مما تحتاجه؟')}</h3></div>
     <span class="btn btn-primary self-start lg:self-auto">${tr('Book a site visit', 'احجز زيارة')} ${arrow()}</span>
@@ -649,108 +652,117 @@ function servicesPage() {
 }
 
 function servicePage(s) {
-  const page = { key: 'service', path: `services/${s.slug}/`, nav: 'services' };
-  const idx = C.services.indexOf(s);
-  const related = C.projects.filter((p) => p.service === s.slug).slice(0, 3);
-  const prods = C.products.filter((p) => cat(p.cat).service === s.slug).slice(0, 4);
+  const W3 = { 'central-water-heaters': 0, 'water-cooling-system': 1, 'automatic-water-pump-system': 2 };
+  const S3 = { 'epoxy-zigzag-flooring': 'epoxy', 'interior-decoration': 'interior', 'building-maintenance': 'maint' };
+  const page = { key: 'service', path: `services/${s.slug}/`, nav: 'services', water: s.slug in W3, s3d: S3[s.slug] };
+  const D = SVD[s.slug];
   const topic = t(s.title);
+  const ask = (what) => waLink(tr(`Hello Juri Star Trading, I would like to know more about ${what} (${s.title[0]}).`, `مرحباً جوري ستار للتجارة، أريد معرفة المزيد عن ${what} (${s.title[1]}).`));
+  const V = (v) => (Array.isArray(v) ? t(v) : v);
+  const W3D = { 'central-water-heaters': 0, 'water-cooling-system': 1, 'automatic-water-pump-system': 2 }[s.slug];
+  const water = W3D !== undefined;
+  const flow = `<ol class="sv-flow" aria-hidden="true">${(s.steps || []).map((st, i) => `<li><i>${i + 1}</i>${esc(t(st.t))}</li>`).join('')}</ol>`;
+  const heroArt = water
+    ? `<div class="sv-hero-3d" data-wc data-wc-fixed="${W3D}" data-hero><div class="jx-wc-stage" data-w3d>
+        <canvas aria-hidden="true"></canvas>
+        <img class="jx-wc-img is-on" src="${s.img}" alt="${esc(t(s.title))}" width="1500" height="1000" decoding="async">
+        <div class="jx-wc-chip"><span class="jx-wc-chip-ic">${icon('drop', 'h-4 w-4', 2.2)}</span><span><small>${esc(t(D.ba.after.slice(1)))}</small><b>${esc(V(D.ba.after[0]))}</b></span></div>
+      </div></div>`
+    : `<div class="sv-hero-3d" data-hero><div class="jx-wc-stage sv-s3d" data-s3d="${page.s3d}">
+        <canvas aria-hidden="true"></canvas>
+        <img class="jx-wc-img is-on" src="${s.img}" alt="${esc(t(s.title))}" width="1500" height="1000" decoding="async">
+        ${flow}
+      </div></div>`;
+  const LVK = { 'central-water-heaters': 'size', 'water-cooling-system': 'temp', 'epoxy-zigzag-flooring': 'finish', 'interior-decoration': 'style', 'automatic-water-pump-system': 'press', 'building-maintenance': 'plan' }[s.slug];
+  const MON = L === 'ar' ? ['ينا', 'فبر', 'مار', 'أبر', 'ماي', 'يون', 'يول', 'أغس', 'سبت', 'أكت', 'نوف', 'ديس'] : ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+  const lvVis = () => ({
+    size: `<div class="lvv-size"><div class="lvv-cyl"><i></i></div><div class="lvv-baths">${Array.from({ length: 10 }, () => `<span>${icon('drop', 'h-4 w-4', 2)}</span>`).join('')}</div></div>`,
+    temp: `<div class="lvv-temp"><div class="lvv-tank"><i></i><em>❄</em><em>❄</em><em>❄</em></div><div class="lvv-thermo"><i></i></div></div>`,
+    finish: `<div class="lvv-fin"><div class="lvv-floor"><i class="lvv-shine"></i><i class="lvv-flakes"></i></div></div>`,
+    style: `<div class="lvv-style"><svg viewBox="0 0 320 200"><rect x="0" y="0" width="320" height="140" class="w"/><rect x="0" y="140" width="320" height="60" class="f"/><rect x="0" y="0" width="320" height="22" class="c"/><rect x="0" y="22" width="320" height="4" class="l"/><rect x="190" y="40" width="96" height="90" rx="4" class="a"/><rect x="40" y="100" width="130" height="34" rx="12" class="s"/><rect x="34" y="88" width="142" height="22" rx="10" class="s"/><circle cx="105" cy="45" r="10" class="l"/></svg><div class="lvv-pal"><i></i><i></i><i></i><i></i></div></div>`,
+    press: `<div class="lvv-press"><div class="lvv-bld">${[4, 3, 2, 1].map((n) => `<span data-f="${n}"><b>${n}</b><i></i></span>`).join('')}</div><div class="lvv-riser"><i></i></div></div>`,
+    plan: `<div class="lvv-plan">${MON.map((m) => `<span><i></i><b>${m}</b></span>`).join('')}</div>`,
+  })[LVK];
+  const N = (i, n) => `${String(i + 1).padStart(2, '0')}<small>/${String(n).padStart(2, '0')}</small>`;
   const body = `${pageHero({
-    chip: esc(t(s.menu)),
     title: esc(t(s.title)),
-    text: esc(t(s.tagline)),
     crumbs: [[tr('Services', 'الخدمات'), href('services/')], [esc(t(s.title))]],
-    actions: `<a href="${href('quote/?service=' + s.slug)}" class="btn btn-primary">${tr('Get a Free Quote', 'احصل على عرض سعر مجاني')} ${arrow()}</a>
-      <a href="${waHello(topic)}" target="_blank" rel="noopener" class="btn btn-wa" data-track="whatsapp">${waIcon()} WhatsApp</a>
-      `,
-    aside: `<div class="r3d-stage" data-hero><img src="${s.img}" alt="${esc(t(s.title))}" width="1500" height="1000" class="r3d jx-float"></div>`,
+    actions: `<p class="sv-tag">${esc(t(D.h1))}</p>
+      <div class="sv-cta"><a href="${waHello(topic)}" target="_blank" rel="noopener" class="jx-btn" data-track="whatsapp">${waIcon('h-5 w-5')} ${tr('Ask on WhatsApp', 'اسأل عبر واتساب')}</a>
+</div>`,
+    aside: heroArt,
   })}
 
 <section class="sec">
-  <div class="container-site grid gap-12 lg:grid-cols-[1.2fr_1fr]">
-    <div ${reveal('up')}>
-      ${abHead(tr('About this', 'عن هذه'), tr('Service', 'الخدمة'))}
-      <div class="prose-site mt-5">${s.intro.map((p) => `<p>${esc(t(p))}</p>`).join('')}</div>
-    </div>
-    <ul class="grid content-start gap-3 sm:grid-cols-2 lg:grid-cols-1" data-stagger>
-      ${s.features.map((f, i) => `<li class="card flex items-center gap-3 p-4 font-semibold" ${reveal('up', i * 60)}><span class="grid h-8 w-8 shrink-0 place-items-center rounded-full ${i % 3 === 2 ? 'bg-signal-500' : 'bg-brand-500'} text-white">${icon('check', 'h-4 w-4', 3)}</span>${esc(t(f))}</li>`).join('')}
-    </ul>
-  </div>
-</section>
-
-${s.steps ? `<section class="sec sv-steps-sec">
   <div class="container-site">
-    ${abHead(tr('How We', 'كيف'), tr('Work', 'نعمل'))}
-    <ol class="sv-steps" data-sv-steps>${s.steps.map((st, i) => `<li class="sv-step" ${reveal('up', i * 120)}>
-      <span class="sv-step-art r3d-box"><img src="/assets/img/home/step-${['visit', 'plan', 'install', 'handover'][i]}.webp" alt="${esc(t(st.t))}" width="1200" height="800" loading="lazy" decoding="async" class="r3d"></span>
-      <span class="sv-step-n">0${i + 1}</span>
-      <h3>${esc(t(st.t))}</h3>
-      <p>${esc(t(st.d))}</p>
-    </li>`).join('')}</ol>
-  </div>
-</section>` : ''}
-
-${s.package ? `<section class="sec sec-dark">
-  <div class="container-site relative">
-    ${sectionHead({ center: true, eyebrow: tr('What’s in the package', 'محتويات الباقة'), title: tr('Heater + pump + filter + piping', 'سخان + مضخة + فلتر + تمديدات') })}
-    <div class="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-      ${s.package.map((p, i) => `<div class="relative rounded-[var(--radius)] bg-white p-4 text-ink sm:p-6" ${reveal('up', i * 90)}>
-        <span class="absolute end-5 top-5 font-head text-3xl font-bold text-brand-500">0${i + 1}</span>
-        <span class="ico ${i % 2 ? 'ico-red' : ''}">${icon(p.icon)}</span>
-        <h3 class="mt-5 text-lg font-bold">${esc(t(p.t))}</h3>
-      </div>`).join('')}
-    </div>
-  </div>
-</section>` : ''}
-
-<section class="sec sec-tint">
-  <div class="container-site">
-    ${sectionHead({ eyebrow: tr('Options', 'الخيارات'), title: tr(`Types of ${esc(t(s.title)).toLowerCase()}`, `أنواع ${esc(t(s.title))}`) })}
-    <div class="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
-      ${s.options.map((o, i) => `<div class="card card-hover overflow-hidden" ${reveal('up', (i % 3) * 80)}>
-        ${o.ph ? `<div class="aspect-[16/9] overflow-hidden">${media({ img: o.img, ph: o.ph, ic: s.icon, alt: t(o.t), cls: 'h-full w-full' })}</div>` : ''}
-        <div class="p-4 sm:p-6">${o.ph ? '' : `<span class="ico ${i % 2 ? 'ico-red' : 'ico-soft'}">${icon(s.icon)}</span>`}
-        <h3 class="${o.ph ? '' : 'mt-4'} text-lg font-bold">${esc(t(o.t))}</h3></div>
-      </div>`).join('')}
+    <div class="sv-ba" ${reveal('up')}>
+      <div class="sv-ba-c sv-ba-before"><b>${esc(V(D.ba.before[0]))}</b><span>${esc(t(D.ba.before.slice(1)))}</span></div>
+      <span class="sv-ba-arrow" aria-hidden="true">${arrow('h-5 w-5')}</span>
+      <div class="sv-ba-c sv-ba-after"><b>${esc(V(D.ba.after[0]))}</b><span>${esc(t(D.ba.after.slice(1)))}</span></div>
+      <div class="sv-ba-stat"><b>${esc(V(D.ba.stat[0]))}</b><span>${esc(t(D.ba.stat.slice(1)))}</span></div>
     </div>
   </div>
 </section>
 
 <section class="sec">
-  <div class="container-site grid gap-12 lg:grid-cols-[1.3fr_1fr]">
-    <div ${reveal('up')}>
-      <h2 class="h-section">${tr('Technical details', 'التفاصيل الفنية')}</h2>
-      <div class="mt-8">${specTable(s.specs)}</div>
-    </div>
-    <aside class="lg:pt-16" ${reveal('right')}>
-      <div class="card sticky top-28 overflow-hidden">
-        <div class="border-b border-line bg-tint-2 p-6">
-          <p class="text-sm font-semibold text-muted">${tr('Free site visit', 'زيارة موقع مجانية')}</p>
-          <p class="mt-1 text-2xl font-bold text-ink">${tr('Get a quote for your site', 'احصل على عرض سعر لموقعك')}</p>
-        </div>
-        <div class="grid gap-3 p-6">
-          <a href="${href('quote/?service=' + s.slug)}" class="btn btn-primary w-full">${tr('Get exact quote', 'احصل على سعر دقيق')} ${arrow()}</a>
-          <a href="${href('services/' + s.slug + '/datasheet/')}" class="btn btn-outline w-full">${icon('download', 'h-4 w-4')} ${tr('PDF data sheet', 'ملف المواصفات PDF')}</a>
-        </div>
-      </div>
-    </aside>
+  <div class="container-site">
+    ${abHead(tr('Every option,', 'كل الخيارات'), tr('step by step', 'خطوة بخطوة'))}
+    <div class="sv-opts">${D.opts.map(([ic, ti, d], i) => `<article class="sv-opt" ${reveal('up', (i % 3) * 90)}>
+      <div class="sv-opt-top"><span class="sv-opt-ic">${icon(ic, 'h-5 w-5', 1.8)}</span></div>
+      <h3>${esc(t(ti))}</h3>
+      <p>${esc(t(d))}</p>
+      <a href="${ask(ti[0])}" target="_blank" rel="noopener" class="sv-opt-a" data-track="whatsapp">${tr('Ask about this', 'اسأل عن هذا')} ${arrow('h-3.5 w-3.5')}</a>
+    </article>`).join('')}</div>
   </div>
 </section>
 
-${related.length ? `<section class="sec sec-tint"><div class="container-site">
-  <div class="flex flex-wrap items-end justify-between gap-6">${sectionHead({ eyebrow: tr('Projects', 'المشاريع'), title: tr('Recent work', 'أعمال حديثة') })}<a class="btn btn-outline" href="${href('projects/?service=' + s.slug)}" ${reveal('up')}>${tr('More projects', 'مشاريع أكثر')} ${arrow()}</a></div>
-  <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">${related.map(projectCard).join('')}</div>
-</div></section>` : ''}
+<section class="sec">
+  <div class="container-site">
+    <h2 class="jx-h" ${reveal('up')}>${esc(t(D.scaleT))}</h2>
+    <div class="sv-lv" data-svlv ${reveal('up', 120)}>
+      <div class="sv-lv-tabs" role="tablist">${D.scale.map(([v, l, d], i) => `<button type="button" role="tab" aria-selected="${i === 2}" class="${i === 2 ? 'is-on' : ''}" data-lv="${i}" data-k="${((i + 1) / D.scale.length).toFixed(2)}" data-l="${esc(t(l))}" data-d="${esc(t(d))}">${esc(V(v))}</button>`).join('')}</div>
+      <div class="sv-lv-stage" data-kind="${LVK}" data-i="2" style="--k:.5">
+        <div class="sv-lv-vis" aria-hidden="true">${lvVis()}</div>
+        <div class="sv-lv-info"><b data-lv-v>${esc(V(D.scale[2][0]))}</b><span data-lv-l>${esc(t(D.scale[2][1]))}</span><small data-lv-d>${esc(t(D.scale[2][2]))}</small></div>
+      </div>
+    </div>
+  </div>
+</section>
 
-${prods.length ? `<section class="sec"><div class="container-site">
-  ${sectionHead({ eyebrow: tr('Shop', 'المتجر'), title: tr('Related products', 'منتجات ذات صلة') })}
-  <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">${prods.map(productCard).join('')}</div>
-</div></section>` : ''}`;
+<section class="sec">
+  <div class="container-site">
+    ${abHead(tr('What to', 'ما يجب'), tr('know', 'معرفته'))}
+    <div class="sv-know" data-svk>
+      <div class="sv-know-tabs" role="tablist" aria-label="${esc(t(s.title))}">${D.know.map(([, h], i) => `<button type="button" role="tab" id="svk-t${i}" aria-controls="svk-p${i}" aria-selected="${i === 0}" class="${i === 0 ? 'is-on' : ''}" data-svk-tab="${i}"><i>0${i + 1}</i><span>${esc(t(h))}</span></button>`).join('')}</div>
+      ${D.know.map(([b, h, ps], i) => `<article class="sv-know-p" role="tabpanel" id="svk-p${i}" aria-labelledby="svk-t${i}" ${i ? 'hidden' : ''} data-svk-panel="${i}">
+        <span class="sv-badge">${esc(t(b))}</span>
+        <h3>${esc(t(h))}</h3>
+        <p>${esc(t(ps[0]))}</p>
+        <a href="${ask(h[0])}" target="_blank" rel="noopener" class="jx-pill" data-track="whatsapp">${waIcon('h-4 w-4')} ${tr('Ask about this', 'اسأل عن هذا')}</a>
+      </article>`).join('')}
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="container-site">
+    <div class="sv-talk" ${reveal('up')}>
+      <h2 class="jx-h">${tr('Let’s talk', 'لنتحدث')}</h2>
+      <div class="sv-cta"><a href="${waHello(topic)}" target="_blank" rel="noopener" class="jx-btn" data-track="whatsapp">${waIcon('h-5 w-5')} WhatsApp</a><a href="${href('contact/?service=' + s.slug)}" class="jx-pill">${tr('Contact form', 'نموذج التواصل')} ${arrow('h-4 w-4')}</a></div>
+    </div>
+  </div>
+</section>`;
 
   return layout(page, {
-    title: tr(`${s.title[0]} in Qatar — Supply & Installation`, `${s.title[1]} في قطر — توريد وتركيب`),
+    title: tr(`${s.title[0]} in Qatar — How It Works & Options`, `${s.title[1]} في قطر — كيف يعمل والخيارات`),
     description: t(s.summary),
     jsonld: [
-      { '@context': 'https://schema.org', '@type': 'Service', name: t(s.title), description: t(s.summary), areaServed: 'Qatar', provider: { '@type': 'HomeAndConstructionBusiness', name: t(C.site.legal), telephone: C.site.phoneHref } },
+      { '@context': 'https://schema.org', '@type': 'Service', name: t(s.title), description: t(s.summary), areaServed: 'Qatar', serviceType: t(s.menu), provider: { '@type': 'HomeAndConstructionBusiness', name: t(C.site.legal), telephone: C.site.phoneHref },
+        hasOfferCatalog: { '@type': 'OfferCatalog', name: t(s.title), itemListElement: D.opts.map(([, ti, d]) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: t(ti), description: t(d) } })) } },
+      { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: tr('Home', 'الرئيسية'), item: C.site.domain + href() },
+        { '@type': 'ListItem', position: 2, name: tr('Services', 'الخدمات'), item: C.site.domain + href('services/') },
+        { '@type': 'ListItem', position: 3, name: t(s.title), item: C.site.domain + href('services/' + s.slug + '/') } ] },
     ],
   }, body);
 }
@@ -814,7 +826,7 @@ function shopPage() {
 <section class="sec"><div class="container-site" data-filter-scope>
   <h2 class="sr-only">${tr('All products', 'جميع المنتجات')}</h2>
   <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-    <div class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2">
+    <div class="flex flex-wrap gap-2">
       <button type="button" class="pill active" data-filter="all">${tr('All', 'الكل')}</button>
       ${C.categories.map((c) => `<button type="button" class="pill" data-filter="${c.key}">${esc(t(c.t))}</button>`).join('')}
     </div>
@@ -1062,7 +1074,7 @@ function contactPage() {
         </div>
         <div class="ct-row">
           <div class="ct-field"><label for="c-email">${tr('Email', 'البريد الإلكتروني')} <small>${tr('(optional)', '(اختياري)')}</small></label><input id="c-email" name="email" type="email" autocomplete="email" dir="ltr" maxlength="120" placeholder="you@example.com"></div>
-          <div class="ct-field"><label for="c-service">${tr('Service', 'الخدمة')}</label><select id="c-service" name="service"><option value="">${tr('Choose a service', 'اختر الخدمة')}</option>${C.services.map((x) => `<option>${esc(t(x.title))}</option>`).join('')}<option>${tr('Products / materials', 'منتجات / مواد')}</option><option>${tr('Other', 'أخرى')}</option></select></div>
+          <div class="ct-field"><label for="c-service">${tr('Service', 'الخدمة')}</label><select id="c-service" name="service"><option value="">${tr('Choose a service', 'اختر الخدمة')}</option>${C.services.map((x) => `<option data-slug="${x.slug}">${esc(t(x.title))}</option>`).join('')}<option>${tr('Products / materials', 'منتجات / مواد')}</option><option>${tr('Other', 'أخرى')}</option></select></div>
         </div>
         <div class="ct-field"><label for="c-msg">${tr('Message', 'الرسالة')}</label><textarea id="c-msg" name="message" rows="5" maxlength="3000" placeholder="${tr('How can we help?', 'كيف يمكننا مساعدتك؟')}"></textarea></div>
         <input type="text" name="company" class="ct-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -1144,6 +1156,7 @@ fs.rmSync(DIST, { recursive: true, force: true });
 fs.cpSync(path.join(__dirname, 'assets'), path.join(DIST, 'assets'), { recursive: true });
 fs.cpSync(path.join(__dirname, 'api'), path.join(DIST, 'api'), { recursive: true }); // PHP mail handler for the contact form (runs on cPanel)
 
+const redirectStub = (to) => `<!DOCTYPE html><html lang="${L}"><head><meta charset="utf-8"><title>Redirecting…</title><meta name="robots" content="noindex, follow"><link rel="canonical" href="${C.site.domain}${to}"><meta http-equiv="refresh" content="0; url=${to}"><script>location.replace(${JSON.stringify(to)} + location.search)</script></head><body><a href="${to}">${to}</a></body></html>`;
 const urls = [];
 for (const lang of LANGS) {
   L = lang;
@@ -1155,11 +1168,11 @@ for (const lang of LANGS) {
   C.services.forEach((s) => { out(`services/${s.slug}/`, servicePage(s)); out(`services/${s.slug}/datasheet/`, datasheetPage(s)); });
   out('projects/', projectsPage());
   out('shop/', shopPage());
-  C.products.forEach((p) => out(`shop/${p.slug}/`, productPage(p)));
+  C.products.forEach((p) => write(pre + `shop/${p.slug}/index.html`, redirectStub(href('shop/'))));
   out('blog/', blogPage());
   POSTS.forEach((p) => out(`blog/${p.slug}/`, postPage(p)));
   out('contact/', contactPage());
-  out('quote/', quotePage());
+  write(pre + 'quote/index.html', redirectStub(href('contact/')));
 }
 L = 'en';
 write('404.html', notFoundPage());

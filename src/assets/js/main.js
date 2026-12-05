@@ -120,6 +120,64 @@
     if (match) match.click();
   });
 
+  /* ---- Service pages: level picker with a meaningful visual per service ---- */
+  var LV = {
+    size: { n: [1, 3, 5, 7, 10] },
+    press: { f: [1, 2, 3, 4, 4] },
+    style: { pal: [['#f4f4f1', '#d5dad8', '#2b2f2e', '#9aa6a1'], ['#f3e7cf', '#c9a14a', '#7a1f2b', '#3b2a20'], ['#f4f1ec', '#d9d4cc', '#b8964c', '#1d1d1d'], ['#f1e4d3', '#b07a4f', '#6b4a2f', '#8e9a6b'], ['#ffffff', '#efe9e1', '#d9d2c7', '#bfb6aa']] },
+    plan: { m: [[5], [3], [0, 3, 6, 9], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], [4, 5, 6, 7]] }
+  };
+  $$('[data-svlv]').forEach(function (box) {
+    var btns = $$('[data-lv]', box), stage = box.querySelector('.sv-lv-stage'), kind = stage.getAttribute('data-kind');
+    var v = box.querySelector('[data-lv-v]'), l = box.querySelector('[data-lv-l]'), dd = box.querySelector('[data-lv-d]');
+    var cur = 2, timer = null, user = false, n = btns.length;
+    function go(i) {
+      cur = i;
+      btns.forEach(function (b, k) { b.classList.toggle('is-on', k === i); b.setAttribute('aria-selected', k === i); });
+      var b = btns[i];
+      stage.setAttribute('data-i', i);
+      stage.style.setProperty('--k', (i / (n - 1)).toFixed(2));
+      v.textContent = b.textContent; l.textContent = b.getAttribute('data-l'); dd.textContent = b.getAttribute('data-d');
+      if (kind === 'size') $$('.lvv-baths span', stage).forEach(function (sp, k) { sp.classList.toggle('on', k < LV.size.n[i]); });
+      if (kind === 'press') $$('.lvv-bld span', stage).forEach(function (sp) { sp.classList.toggle('on', +sp.getAttribute('data-f') <= LV.press.f[i]); });
+      if (kind === 'style') LV.style.pal[i].forEach(function (c, k) { stage.style.setProperty('--c' + (k + 1), c); });
+      if (kind === 'plan') $$('.lvv-plan span', stage).forEach(function (sp, k) { sp.classList.toggle('on', LV.plan.m[i].indexOf(k) > -1); });
+      stage.classList.remove('is-pop'); void stage.offsetWidth; stage.classList.add('is-pop');
+    }
+    go(2);
+    btns.forEach(function (b, i) { b.addEventListener('click', function () { user = true; clearInterval(timer); go(i); }); });
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    new IntersectionObserver(function (es) {
+      clearInterval(timer);
+      if (es[0].isIntersecting && !user) { go(0); timer = setInterval(function () { go((cur + 1) % n); }, 2400); }
+    }, { threshold: 0.4 }).observe(box);
+  });
+
+  /* ---- Service pages: "what to know" tabs ---- */
+  $$('[data-svk]').forEach(function (box) {
+    var tabs = $$('[data-svk-tab]', box), panels = $$('[data-svk-panel]', box);
+    function go(i, focus) {
+      tabs.forEach(function (t, k) { var on = k === i; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
+      panels.forEach(function (p, k) { p.hidden = k !== i; if (k === i) { p.classList.remove('is-in'); void p.offsetWidth; p.classList.add('is-in'); } });
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { go(i); });
+      t.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (document.documentElement.dir === 'rtl') d = -d;
+        if (d) { e.preventDefault(); go((i + d + tabs.length) % tabs.length, true); }
+      });
+    });
+  });
+
+  /* ---- Contact page: preselect the service from ?service=slug ---- */
+  (function () {
+    var sel = document.getElementById('c-service'), sv = new URLSearchParams(location.search).get('service');
+    if (!sel || !sv) return;
+    var o = sel.querySelector('option[data-slug="' + sv + '"]');
+    if (o) o.selected = true;
+  })();
+
   /* ---- Quote form: build a message and open WhatsApp (or email) ---- */
   var params = new URLSearchParams(location.search);
   $$('[data-quote-form]').forEach(function (form) {
@@ -428,6 +486,7 @@
 
   /* ---- Water comfort: scroll-pinned steps (3 scrolls = 3 steps) driving water3d.js via `wc:stage` ---- */
   $$('[data-wc]').forEach(function (wc) {
+    if (wc.hasAttribute('data-wc-fixed')) return;   // service-page hero: water3d.js shows one fixed system
     var pin = wc.closest('[data-wc-pin]');
     var tabs = $$('[data-wc-tab]', wc), imgs = $$('[data-wc-i]', wc), dots = $$('[data-wc-dot]', wc);
     var val = wc.querySelector('[data-wc-val]'), unit = wc.querySelector('[data-wc-unit]'), lab = wc.querySelector('[data-wc-lab]');
