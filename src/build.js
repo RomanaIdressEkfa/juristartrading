@@ -594,7 +594,7 @@ function homePage() {
 
   const jxSolutions = `<section class="jx-sec jx-sol">
   <div class="container-site jx-split jx-split-l">
-    <div class="jx-art jx-float jx-float-2" ${reveal('left')}><img src="${IMG}platform.webp" alt="${tr('Smart water heater, chiller and pump units with app control', 'سخان ومبرد ومضخة ذكية مع تحكم عبر التطبيق')}" width="1400" height="933" loading="lazy" decoding="async"></div>
+    <div class="jx-art jx-float jx-float-2" ${reveal('left')}><img src="${IMG}platform-v2.webp" alt="${tr('Smart water heater, chiller and pump units with app control', 'سخان ومبرد ومضخة ذكية مع تحكم عبر التطبيق')}" width="1400" height="933" loading="lazy" decoding="async"></div>
     <div ${reveal('right')}>
       ${jxHead(tr('Complete', 'حلول'), tr('Solutions', 'متكاملة'), tr('From concept to completion', 'من الفكرة حتى التسليم'))}
       <p class="jx-sol-p">${tr('One team for your whole villa or building — central water heaters, tank chillers, booster pumps, epoxy and PVC flooring, interior decoration and maintenance. We visit your site, recommend the right system, supply genuine products and install everything with clean, tested workmanship.', 'فريق واحد لفيلتك أو مبناك بالكامل — سخانات مياه مركزية، مبردات خزانات، مضخات ضغط، أرضيات إيبوكسي و PVC، ديكور داخلي وصيانة. نزور موقعك، ونوصي بالنظام المناسب، ونوفر منتجات أصلية، ونركب كل شيء بعمل نظيف ومُختبر.')}</p>
@@ -909,7 +909,7 @@ function aboutPage() {
 
 <section class="sec sec-tint">
   <div class="container-site grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
-    <div class="r3d-stage" ${reveal('left')}><img src="/assets/img/home/platform.webp" alt="${tr('Water heater, chiller and pump systems from Juri Star', 'أنظمة سخانات ومبردات ومضخات من جوري ستار')}" width="1400" height="933" class="r3d jx-float jx-float-2" loading="lazy"></div>
+    <div class="r3d-stage" ${reveal('left')}><img src="/assets/img/home/platform-v2.webp" alt="${tr('Water heater, chiller and pump systems from Juri Star', 'أنظمة سخانات ومبردات ومضخات من جوري ستار')}" width="1400" height="933" class="r3d jx-float jx-float-2" loading="lazy"></div>
     <div>
       ${sectionHead({ eyebrow: tr('Why Juri Star', 'لماذا جوري ستار'), title: tr('Our own shop, <span class="text-grad">our own team</span>', 'محلنا الخاص، <span class="text-grad">وفريقنا الخاص</span>'), text: tr('Materials in stock and one company responsible for the job.', 'المواد متوفرة لدينا وشركة واحدة مسؤولة عن العمل.') })}
       <ul class="mt-8 grid gap-3.5 sm:grid-cols-2">
