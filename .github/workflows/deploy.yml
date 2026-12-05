@@ -1,11 +1,12 @@
-# Builds the site and uploads dist/ to cPanel (Hostnin) on every push to main.
-# Target: /home/endobmuc/juristartrading.com via the FTP account client@juristartrading.com
-# (that FTP account is locked to this site's folder only).
+# Builds the site and uploads dist/ to Hostnin on every push to main.
+# Hostnin moved the account to its new control panel (no cPanel, no FTP on port 21).
+# Upload now goes over SFTP: 91.98.176.112, port 2222, with the SFTP account
+# hcp135300_deploy, which only sees juristartrading.com's public_html folder.
 #
 # Required repo secrets (Settings → Secrets and variables → Actions):
-#   FTP_USERNAME = client@juristartrading.com
-#   FTP_PASSWORD = the FTP password set in cPanel
-name: Deploy to cPanel
+#   SFTP_USERNAME = hcp135300_deploy
+#   SFTP_PASSWORD = the password set for that SFTP account in the Hostnin dashboard
+name: Deploy to Hostnin
 
 on:
   push:
@@ -13,7 +14,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: cpanel-deploy
+  group: hostnin-deploy
   cancel-in-progress: true
 
 jobs:
@@ -56,14 +57,16 @@ jobs:
           </IfModule>
           HT
 
-      - name: Upload to cPanel (FTPS)
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          # Server hostname, not the domain: Cloudflare's proxy does not pass FTP
-          server: spark.balancedserver.com
-          protocol: ftps
-          port: 21
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          local-dir: ./dist/
-          server-dir: ./
+      - name: Upload to Hostnin (SFTP)
+        env:
+          SFTP_USERNAME: ${{ secrets.SFTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          # The SFTP account is locked to public_html, so its root is the site root.
+          lftp -u "$SFTP_USERNAME,$SFTP_PASSWORD" -p 2222 sftp://91.98.176.112 -e "
+            set sftp:auto-confirm yes;
+            set net:max-retries 3;
+            set net:timeout 30;
+            mirror --reverse --only-newer --verbose --parallel=4 ./dist/ ./;
+            bye"
