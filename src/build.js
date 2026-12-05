@@ -144,7 +144,7 @@ const header = (page) => {
     <ul class="dd-list">${ddItems[key].map(([txt, url, ic]) => `<li><a href="${url}"><span class="dd-ic">${icon(ic, 'h-4 w-4', 2)}</span>${esc(txt)}</a></li>`).join('')}</ul>
     <a class="dd-all" href="${allLink[0]}">${allLink[1]} ${arrow('h-3.5 w-3.5')}</a>
   </div>`;
-  const rows = (cats, prefix) => cats.map(([label], i) => `<button type="button" class="drw-row" data-sub="${prefix}${i}">${esc(label)}${chevR}</button>`).join('');
+  const rows = (cats) => cats.map(([label], i) => `<a class="drw-row" href="${href('services/' + C.services[i].slug + '/')}">${esc(label)}${chevR}</a>`).join('');
   const subs = (cats, prefix) => cats.map(([label, links], i) => `<div class="drw-sub" data-subpanel="${prefix}${i}">
       <button type="button" class="drw-back" data-sub-back>${icon('chevron', 'h-4 w-4 rotate-90 rtl:-rotate-90', 2.4)} ${tr('Back', 'رجوع')}</button>
       <p class="drw-subtitle">${esc(label)}</p>
@@ -180,7 +180,7 @@ const header = (page) => {
     <div class="drw-more">${right.map(([p, label]) => `<a href="${href(p)}">${label}</a>`).join('')}<a href="${otherUrl}" hreflang="${other}">${other === 'ar' ? 'العربية' : 'English'}</a></div>
   </div>
   <div class="drw-cta"><a href="${href('contact/')}" class="hdr-contact">${icon('mail', 'h-4 w-4', 2)}${tr('Contact Us', 'اتصل بنا')}</a><a href="${waHello()}" target="_blank" rel="noopener" class="hdr-wa" data-track="whatsapp">${waIcon('h-[18px] w-[18px]')}WhatsApp</a></div>
-  ${subs(svcCats, 's')}
+
 </aside>`;
 };
 
