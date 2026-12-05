@@ -825,12 +825,12 @@ function shopPage() {
   const body = `${pageHero({ chip: tr('Trading shop', 'المحل التجاري'), title: tr('Products &amp; <span class="text-grad">materials</span>', 'المنتجات <span class="text-grad">والمواد</span>'), text: tr('Heaters, pumps, chillers, epoxy, PVC flooring, pipes, paints and tools. Enquire on WhatsApp for stock and availability.', 'سخانات ومضخات ومبردات وإيبوكسي وأرضيات PVC وأنابيب ودهانات وعدد. استفسر عبر واتساب عن التوفر.'), crumbs: [[tr('Shop', 'المتجر')]] })}
 <section class="sec"><div class="container-site" data-filter-scope>
   <h2 class="sr-only">${tr('All products', 'جميع المنتجات')}</h2>
-  <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+  <div class="flex flex-col-reverse gap-4">
     <div class="flex flex-wrap gap-2">
       <button type="button" class="pill active" data-filter="all">${tr('All', 'الكل')}</button>
       ${C.categories.map((c) => `<button type="button" class="pill" data-filter="${c.key}">${esc(t(c.t))}</button>`).join('')}
     </div>
-    <label class="relative block lg:w-72 lg:shrink-0"><span class="sr-only">${tr('Search products', 'ابحث عن منتج')}</span><span class="pointer-events-none absolute inset-y-0 start-4 grid place-items-center text-muted">${icon('search', 'h-4 w-4')}</span><input type="search" class="input !rounded-full !ps-11" placeholder="${tr('Search products…', 'ابحث عن منتج…')}" data-search-input></label>
+    <label class="relative block sm:w-72 sm:self-end"><span class="sr-only">${tr('Search products', 'ابحث عن منتج')}</span><span class="pointer-events-none absolute inset-y-0 start-4 grid place-items-center text-muted">${icon('search', 'h-4 w-4')}</span><input type="search" class="input !rounded-full !ps-11" placeholder="${tr('Search products…', 'ابحث عن منتج…')}" data-search-input></label>
   </div>
   <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">${C.products.map(productCard).join('')}</div>
   <p class="mt-10 hidden text-center text-muted" data-filter-empty>${tr('No products found. Ask us on WhatsApp — we probably have it.', 'لم يتم العثور على منتجات. اسألنا عبر واتساب — غالباً متوفر لدينا.')}</p>
@@ -1149,6 +1149,7 @@ const write = (rel, html) => {
   if (BASE !== '/' && file.endsWith('.html')) {
     html = html.replace(/(href|src|action)="\/(?!\/)/g, `$1="${BASE}`);
   }
+  html = html.replace(/(\/assets\/img\/[\w\-\/]+\.(?:webp|png|jpe?g))(?=["'\s)&,])/g, `$1?v=${ASSET_V}`);
   fs.writeFileSync(file, html);
 };
 

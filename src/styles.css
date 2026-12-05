@@ -1823,4 +1823,15 @@
     /* Service card pictures: keep them sharp (no fractional-pixel float, no edge fade) */
     .jx-bt-art img { animation: none; -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 84%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 84%, transparent 100%); }
     .jx-bt:hover .jx-bt-art img { scale: 1.03; }
+
+    /* Crisp pictures: no sub-pixel floating on images (it blurs them) */
+    .jx-float, .jx-hero-art.is-on img, .jx-cta-art, .sv-step-art img, .r3d { animation: none !important; }
+    img { image-rendering: auto; }
+    /* Footer on phones: copyright text never runs under the back-to-top button */
+    @media (max-width: 639px) { .fw-bottom > p:first-child { padding-inline-end: 3.75rem; } }
+    /* Contact form: dropdown matches the other fields */
+    .ct-field select { appearance: none; -webkit-appearance: none; padding-inline-end: 2.75rem; color: var(--ink); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300a878' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-size: 1.1rem; background-position: right 1rem center; cursor: pointer; }
+    [dir='rtl'] .ct-field select { background-position: left 1rem center; }
+    /* Service page before/after stat: centred on phones */
+    @media (max-width: 767px) { .sv-ba-stat { justify-items: center; text-align: center; } .sv-ba-stat span { max-width: none; } }
   }
