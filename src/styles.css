@@ -1834,4 +1834,9 @@
     [dir='rtl'] .ct-field select { background-position: left 1rem center; }
     /* Service page before/after stat: centred on phones */
     @media (max-width: 767px) { .sv-ba-stat { justify-items: center; text-align: center; } .sv-ba-stat span { max-width: none; } }
+
+    /* Projects: small label on illustrative (non-client) pictures */
+    .pg-btn { position: relative; }
+    .pg-sample { position: absolute; z-index: 3; top: .75rem; inset-inline-start: .75rem; padding: .28rem .65rem; border-radius: 999px; font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #0b5d46; background: rgb(255 255 255 / .88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 6px 16px -8px rgb(6 61 50 / .45); pointer-events: none; }
+    @media (min-width: 768px) { .pg-wide { grid-column: span 2; } }
   }

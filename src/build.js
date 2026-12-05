@@ -803,10 +803,10 @@ function projectsPage() {
   </div>
 </section>
 <section class="sec pg-sec"><div class="container-site">
-  <div class="pg-grid" data-gal>${C.projects.map((p, i) => `<figure class="pg-i pg-i-${i + 1}" ${reveal('up', (i % 4) * 70)}>
+  <div class="pg-grid" data-gal>${C.projects.map((p, i) => `<figure class="pg-i pg-i-${i + 1}${(C.projects.length - 7) % 4 === 2 && i >= C.projects.length - 2 ? ' pg-wide' : ''}" ${reveal('up', (i % 4) * 70)}>
     <button type="button" class="pg-btn" data-gal-i="${i}" data-src="${p.img}" data-cap="${esc(t(p.title))}" data-sub="${esc(t(p.place))}" aria-label="${tr('View larger', 'عرض أكبر')}: ${esc(t(p.title))}">
       <img src="${p.img}" alt="${esc(t(p.title))} — ${esc(t(p.place))}" width="1200" height="900" loading="${i < 3 ? 'eager' : 'lazy'}" decoding="async">
-      <span class="pg-zoom" aria-hidden="true">${icon('plus', 'h-5 w-5', 2.4)}</span>
+      ${p.sample ? `<span class="pg-sample">${tr('Sample', 'نموذج')}</span>` : ''}<span class="pg-zoom" aria-hidden="true">${icon('plus', 'h-5 w-5', 2.4)}</span>
       <figcaption class="pg-cap"><b>${esc(t(p.title))}</b><small>${esc(t(p.place))}</small></figcaption>
     </button>
   </figure>`).join('')}</div>
