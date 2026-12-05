@@ -1814,4 +1814,9 @@
     .lvv-fin { display: grid; place-items: center; width: 100%; padding: 1rem 0; }
     .lvv-floor { width: 100%; max-width: 22rem; }
     .lvv-floor { background: linear-gradient(135deg, #0e7a56 25%, transparent 25%) -20px 0 / 40px 40px, linear-gradient(225deg, #0e7a56 25%, transparent 25%) -20px 0 / 40px 40px, linear-gradient(315deg, #0e7a56 25%, transparent 25%) 0 0 / 40px 40px, linear-gradient(45deg, #0e7a56 25%, transparent 25%) 0 0 / 40px 40px, #f4f6f5; }
+
+    /* Closed mobile menu is fully hidden (iOS Safari could show it while scrolling) */
+    .drawer { visibility: hidden; pointer-events: none; transition: transform .35s cubic-bezier(.2,.8,.2,1), visibility 0s linear .35s; }
+    .drawer.open { visibility: visible; pointer-events: auto; transition: transform .35s cubic-bezier(.2,.8,.2,1), visibility 0s linear 0s; }
+    .drw-sub { display: none; }
   }
