@@ -536,12 +536,12 @@ function homePage() {
 
   // Signature services — luxury bento of all six services
   const bento = [
-    ['central-water-heaters', 'svc-heater'],
-    ['water-cooling-system', 'svc-chiller'],
-    ['epoxy-zigzag-flooring', 'svc-epoxy'],
-    ['interior-decoration', 'svc-interior'],
-    ['automatic-water-pump-system', 'svc-pump'],
-    ['building-maintenance', 'svc-maint'],
+    ['central-water-heaters', 'svc-heater-v2'],
+    ['water-cooling-system', 'svc-chiller-v2'],
+    ['epoxy-zigzag-flooring', 'svc-epoxy-v2'],
+    ['interior-decoration', 'svc-interior-v2'],
+    ['automatic-water-pump-system', 'svc-pump-v2'],
+    ['building-maintenance', 'svc-maint-v2'],
   ].map(([slug, img]) => ({ s: C.services.find((x) => x.slug === slug), img }));
   const jxBento = `<section class="jx-sec jx-bento-sec">
   <div class="container-site">
@@ -556,9 +556,9 @@ function homePage() {
   // Water comfort — 3 systems, live Three.js villa stage (like the "3 simple steps" scene)
   const tick = `<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`;
   const wc = [
-    { ic: 'flame', img: 'svc-heater', slug: 'central-water-heaters', t: tr('Central Water Heaters', 'سخانات المياه المركزية'), d: tr('Hot water in every tap, instantly.', 'مياه ساخنة في كل حنفية فوراً.'), val: 60, unit: '°C', lab: tr('Hot water', 'مياه ساخنة') },
-    { ic: 'snow', img: 'svc-chiller', slug: 'water-cooling-system', t: tr('Water Tank Chillers', 'مبردات خزانات المياه'), d: tr('Cool water even in peak summer.', 'مياه باردة حتى في ذروة الصيف.'), val: 22, unit: '°C', lab: tr('Tank water', 'مياه الخزان') },
-    { ic: 'pump', img: 'svc-pump', slug: 'automatic-water-pump-system', t: tr('Automatic Pump Systems', 'أنظمة المضخات الأوتوماتيكية'), d: tr('Steady pressure on every floor.', 'ضغط ثابت في كل طابق.'), val: 3.5, unit: ' bar', lab: tr('Pressure', 'الضغط') },
+    { ic: 'flame', img: 'svc-heater-v2', slug: 'central-water-heaters', t: tr('Central Water Heaters', 'سخانات المياه المركزية'), d: tr('Hot water in every tap, instantly.', 'مياه ساخنة في كل حنفية فوراً.'), val: 60, unit: '°C', lab: tr('Hot water', 'مياه ساخنة') },
+    { ic: 'snow', img: 'svc-chiller-v2', slug: 'water-cooling-system', t: tr('Water Tank Chillers', 'مبردات خزانات المياه'), d: tr('Cool water even in peak summer.', 'مياه باردة حتى في ذروة الصيف.'), val: 22, unit: '°C', lab: tr('Tank water', 'مياه الخزان') },
+    { ic: 'pump', img: 'svc-pump-v2', slug: 'automatic-water-pump-system', t: tr('Automatic Pump Systems', 'أنظمة المضخات الأوتوماتيكية'), d: tr('Steady pressure on every floor.', 'ضغط ثابت في كل طابق.'), val: 3.5, unit: ' bar', lab: tr('Pressure', 'الضغط') },
   ];
   const jxLux = `<section class="jx-wc-sec" data-wc-pin>
  <div class="jx-wc-sticky">

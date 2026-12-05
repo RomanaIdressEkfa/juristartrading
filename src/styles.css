@@ -1819,4 +1819,8 @@
     .drawer { visibility: hidden; pointer-events: none; transition: transform .35s cubic-bezier(.2,.8,.2,1), visibility 0s linear .35s; }
     .drawer.open { visibility: visible; pointer-events: auto; transition: transform .35s cubic-bezier(.2,.8,.2,1), visibility 0s linear 0s; }
     .drw-sub { display: none; }
+
+    /* Service card pictures: keep them sharp (no fractional-pixel float, no edge fade) */
+    .jx-bt-art img { animation: none; -webkit-mask-image: none; mask-image: none; }
+    .jx-bt:hover .jx-bt-art img { scale: 1.03; }
   }
