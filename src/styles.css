@@ -1821,6 +1821,6 @@
     .drw-sub { display: none; }
 
     /* Service card pictures: keep them sharp (no fractional-pixel float, no edge fade) */
-    .jx-bt-art img { animation: none; -webkit-mask-image: none; mask-image: none; }
+    .jx-bt-art img { animation: none; -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 84%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 84%, transparent 100%); }
     .jx-bt:hover .jx-bt-art img { scale: 1.03; }
   }
