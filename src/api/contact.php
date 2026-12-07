@@ -75,12 +75,12 @@ $lines[] = 'Reply on WhatsApp: https://wa.me/' . preg_replace('/\D+/', '', $phon
 
 $headers = [
     'From: ' . $FROM_NAME . ' <' . $FROM . '>',
-    'Reply-To: ' . ($email !== '' ? $name . ' <' . $email . '>' : $FROM),
     'MIME-Version: 1.0',
     'Content-Type: text/plain; charset=UTF-8',
     'Content-Transfer-Encoding: 8bit',
-    'X-Mailer: PHP/' . phpversion(),
 ];
+// No Reply-To header on purpose: the Hostnin spam filter sends any enquiry that has one to Junk
+// (tested 2026-12-07). The visitor's email is in the message body instead.
 
 $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
 $sent = @mail($TO, $encodedSubject, implode("\r\n", $lines), implode("\r\n", $headers), '-f' . $FROM);
