@@ -511,7 +511,7 @@ function homePage() {
       <div class="jx-hero-texts">${slides.map((s, i) => `<div class="jx-hero-text${i === 0 ? ' is-on' : ''}" data-jx-i="${i}" role="group" aria-roledescription="slide" aria-label="${i + 1} / ${slides.length}" ${i ? 'aria-hidden="true"' : ''}>
         <${i === 0 ? 'h1' : 'p'} class="jx-hero-h">${s.a}<span>${s.b}</span></${i === 0 ? 'h1' : 'p'}>
       </div>`).join('')}</div>
-      <a href="${href('services/')}" class="jx-btn jx-hero-btn">${tr('Explore Products', 'استكشف المنتجات')} ${jxGo}</a>
+      <a href="${href('services/')}" class="jx-btn jx-hero-btn">${tr('Explore Services', 'استكشف خدماتنا')} ${jxGo}</a>
     </div>
     <div class="jx-ctrl" ${reveal('up', 200)}>
       <div class="jx-bars" role="tablist" aria-label="${tr('Choose slide', 'اختر الشريحة')}">${slides.map((_, i) => `<button type="button" role="tab" class="${i === 0 ? 'is-on' : ''}" data-jx-dot="${i}" aria-label="${tr('Slide', 'شريحة')} ${i + 1}" aria-selected="${i === 0}"><i></i></button>`).join('')}</div>
@@ -520,16 +520,16 @@ function homePage() {
   </div>
 </section>`;
 
-  const jxProducts = `<section class="jx-sec" id="products">
+  const jxProducts = `<section class="jx-sec" id="services">
   <div class="container-site">
-    <div class="jx-row" ${reveal('up')}>${jxHead(tr('Our', ''), tr('Products', 'منتجاتنا'), tr('Innovative &amp; Reliable Systems', 'أنظمة مبتكرة وموثوقة'))}<a href="${href('services/')}" class="jx-pill">${tr('View All', 'عرض الكل')} ${arrow('h-4 w-4')}</a></div>
+    <div class="jx-row" ${reveal('up')}>${jxHead(tr('Our', ''), tr('Services', 'خدماتنا'), tr('Expert Installation &amp; Maintenance', 'تركيب وصيانة باحترافية'))}<a href="${href('services/')}" class="jx-pill">${tr('View All', 'عرض الكل')} ${arrow('h-4 w-4')}</a></div>
     <div class="jx-car" data-jx-car>
-      <button type="button" class="jx-arrow jx-prev" data-jx-car-prev aria-label="${tr('Previous product', 'المنتج السابق')}">${icon('chevron', 'h-4 w-4 rotate-90 rtl:-rotate-90', 2.6)}</button>
+      <button type="button" class="jx-arrow jx-prev" data-jx-car-prev aria-label="${tr('Previous service', 'الخدمة السابقة')}">${icon('chevron', 'h-4 w-4 rotate-90 rtl:-rotate-90', 2.6)}</button>
       <div class="jx-track" data-jx-track>${prodOrder.map((s, i) => `<a href="${href('services/' + s.slug + '/')}" class="jx-card${i === 1 ? ' is-center' : ''}" data-jx-card>
         <span class="jx-card-img"><img src="${IMG}${prodImg[s.slug]}.webp" alt="${tr('3D render', 'تصميم ثلاثي الأبعاد')}: ${esc(t(s.menu))}" width="900" height="900" ${i < 3 ? 'fetchpriority="' + (i ? 'auto' : 'high') + '"' : 'loading="lazy"'} decoding="async"></span>
         <span class="jx-card-foot"><span class="jx-card-t">${esc(t(s.title))}</span>${jxGo}</span>
       </a>`).join('')}</div>
-      <button type="button" class="jx-arrow jx-nxt" data-jx-car-next aria-label="${tr('Next product', 'المنتج التالي')}">${icon('chevron', 'h-4 w-4 -rotate-90 rtl:rotate-90', 2.6)}</button>
+      <button type="button" class="jx-arrow jx-nxt" data-jx-car-next aria-label="${tr('Next service', 'الخدمة التالية')}">${icon('chevron', 'h-4 w-4 -rotate-90 rtl:rotate-90', 2.6)}</button>
     </div>
   </div>
 </section>`;
